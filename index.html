@@ -39,6 +39,21 @@ header p{margin:4px 0 0;color:#c9d4f0;font-size:14px}
 main{padding:0 0 110px}
 section{margin-top:18px}
 .band{background:var(--c);color:#fff;padding:14px 16px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.today{margin:18px 16px 0;background:#ffffff14;border:1px solid #ffffff2e;border-radius:18px;padding:14px;backdrop-filter:blur(6px);color:#fff}
+.th{display:flex;align-items:center;gap:8px;margin-bottom:8px}.th h2{font-size:20px}
+.th button{margin-inline-start:auto;color:#ffe29a;font-weight:600;font-size:14px;height:40px;padding:0 6px}
+.tnote{margin:4px 0 8px;color:#d6e6ee;font-size:14px}
+.cls{display:flex;gap:10px;background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;margin-top:8px;position:relative}
+.cls>i{width:6px;border-radius:3px;background:var(--c);flex:none}
+.cls div{display:flex;flex-direction:column;gap:1px;flex:1}
+.cls b{font:700 17px Cairo,sans-serif;color:var(--c)}
+.cls .tm{font-weight:600;font-size:15px;text-align:right}
+.cls small{color:var(--mute);font-size:13px}
+.cls em{position:absolute;inset-inline-end:10px;top:10px;font-style:normal;background:#16a34a;color:#fff;border-radius:99px;padding:1px 10px;font-size:12.5px;font-weight:700}
+.cls em.dn{background:#94a3b8}
+.cls.done{opacity:.6}.cls.now{outline:3px solid #f2b632}
+.wk{flex-direction:column;align-items:flex-start}.wk span{font-size:13px}
+.day{margin:14px 16px 0;color:#fff}.day h3{font:800 19px Cairo,sans-serif}.day.is h3 em{font-style:normal;background:#f2b632;color:#1b1300;border-radius:99px;padding:0 10px;font-size:13px;margin-inline-start:6px}
 .subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:26px 14px;padding:30px 16px 20px}
 .sub{position:relative;background:var(--c);color:#fff;border-radius:18px;border-start-start-radius:6px;min-height:168px;padding:14px 16px 16px;display:flex;flex-direction:column;align-items:flex-start;text-align:start;box-shadow:0 6px 16px #0002;
  background-image:linear-gradient(160deg,#ffffff26,#0000 45%),radial-gradient(circle at 85% 20%,#ffffff1f 0 40px,#0000 41px)}
@@ -191,7 +206,7 @@ const ordinal=n=>'المحاضرة '+(ORD[n]||n);
 const mb=b=>b?(b/1048576).toFixed(1)+' MB':'';
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2800)};
-let L=[],subj=null,PK=null,UID='',thumbs={};
+let L=[],SCH=null,subj=null,PK=null,UID='',thumbs={};
 const CN='eom-files-v2';
 
 /* ---------- device storage (IndexedDB): the login key and the notes ---------- */
@@ -237,11 +252,37 @@ $('lf').addEventListener('submit',async e=>{
  b.disabled=false;
 });
 
+/* ---------- timetable ---------- */
+const hm=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+const t12=t=>{let [h,m]=t.split(':').map(Number);const ap=h>=12?'م':'ص';h=h%12||12;return `${h}:${String(m).padStart(2,'0')}`};
+function cls(it,live){
+ const s=S[it.s]||{ar:it.s,c:'#555'};
+ return `<div class="cls${live?' '+live:''}" style="--c:${s.c}"><i></i><div><b>${esc(s.ar)}</b>`+
+  (it.from?`<span dir="ltr" class="tm">${esc(t12(it.from))} – ${esc(t12(it.to))}</span>`:`<span class="tm">${esc(it.h||'')} · إلكتروني</span>`)+
+  (it.t?`<small>${esc(it.t)}</small>`:'')+(it.room?`<small>${esc(it.room)}</small>`:'')+
+  (live==='now'?'<em>هسه</em>':live==='done'?'<em class="dn">خلصت</em>':'')+`</div></div>`;
+}
+function todayHTML(){
+ if(!SCH)return '';
+ const now=new Date(),d=now.getDay(),m=now.getHours()*60+now.getMinutes(),day=SCH.days.find(x=>x.d===d);
+ let body;
+ if(day&&!day.online)body=day.items.map(it=>cls(it,m>=hm(it.to)?'done':m>=hm(it.from)?'now':'')).join('');
+ else if(day)body=`<p class="tnote">${esc(day.note)}</p>`+day.items.map(it=>cls(it)).join('');
+ else{let nx=null;for(let k=1;k<=7&&!nx;k++)nx=SCH.days.find(x=>x.d===(d+k)%7&&!x.online);
+  body=`<p class="tnote">ماكو دوام اليوم.${nx?` الدوام الجاي يوم ${esc(nx.name)}: ${nx.items.map(it=>esc(S[it.s]?.ar)).join(' و')}.`:''}</p>`}
+ return `<section class="today"><div class="th"><h2>اليوم${day?' · '+esc(day.name):''}</h2><button id="week">الجدول الكامل ←</button></div>${body}</section>`;
+}
+function weekHTML(){
+ const d=new Date().getDay();
+ return `<section style="--c:#0a3a57"><div class="band wk"><button class="back" id="back" aria-label="رجوع">→</button><h2>جدول المحاضرات</h2><span>${esc(SCH?.title||'')}</span></div>`+
+  (SCH?SCH.days.map(x=>`<div class="day${x.d===d?' is':''}"><h3>${esc(x.name)}${x.d===d?' <em>اليوم</em>':''}</h3>${x.note?`<p class="tnote">${esc(x.note)}</p>`:''}${x.items.map(it=>cls(it)).join('')}</div>`).join('')+'<p class="note">الأحد والخميس: ماكو دوام.</p>':'<p class="note">الجدول ما وصل بعد.</p>')+'</section>';
+}
 /* ---------- list ---------- */
 function render(){
  const box=$('list');
- if(!subj||!S[subj]){ // home: subject cards only
-  box.innerHTML=`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="sub" data-k="${k}" style="--c:${s.c}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICO[k]}</svg><b>${esc(s.ar)}</b><span dir="ltr">${esc(s.en)}</span></button>`).join('')}</div>`;return;
+ if(subj==='week'){box.innerHTML=weekHTML();return}
+ if(!subj||!S[subj]){ // home: today's classes, then subject folders
+  box.innerHTML=todayHTML()+`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="sub" data-k="${k}" style="--c:${s.c}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICO[k]}</svg><b>${esc(s.ar)}</b><span dir="ltr">${esc(s.en)}</span></button>`).join('')}</div>`;return;
  }
  const s=S[subj],items=L.filter(x=>x.subject===subj).sort((a,b)=>a.num-b.num);
  box.innerHTML=`<section style="--c:${s.c}"><div class="band"><button class="back" id="back" aria-label="رجوع للمواد">→</button><h2>${esc(s.ar)}</h2><span dir="ltr">${esc(s.en)}</span></div>`+
@@ -263,6 +304,7 @@ $('list').addEventListener('click',e=>{
  const c=e.target.closest('.card');if(c)return openL(c.dataset.id);
  const t=e.target.closest('.sub');if(t){subj=t.dataset.k;render();scrollTo(0,0);return}
  if(e.target.closest('#back')){subj=null;render();scrollTo(0,0)}
+ if(e.target.closest('#week')){subj='week';render();scrollTo(0,0)}
 });
 
 /* ---------- viewer ---------- */
@@ -377,6 +419,7 @@ async function start(){
   if(!users.some(x=>x.id===UID))return logout('هذا الحساب انشال. تواصل ويا صاحب التطبيق.');
   L=JSON.parse(new TextDecoder().decode(await unseal(await (await fetchC('data.bin',true)).arrayBuffer()))).filter(x=>x.file&&S[x.subject]);
  }catch(e){return logout(e.message==='offline'?'لازم نت حتى تفتح أول مرة.':'سجّل دخول مرة ثانية.')}
+ try{SCH=JSON.parse(new TextDecoder().decode(await unseal(await (await fetchC('sched.bin',true)).arrayBuffer())))}catch(e){}
  render();loadThumbs();cacheAll();
 }
 (async()=>{

@@ -1,6 +1,6 @@
 // E-UOM service worker: app shell cached on install; lecture PDFs/thumbs cached when opened or by "save all".
-const SHELL='eom-shell-v3', FILES='eom-files-v2';
-const CORE=['./','index.html','users.json','data.bin','lib/pdf.min.js','lib/pdf.worker.min.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const SHELL='eom-shell-v4', FILES='eom-files-v2';
+const CORE=['./','index.html','users.json','data.bin','sched.bin','lib/pdf.min.js','lib/pdf.worker.min.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>![SHELL,FILES].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
