@@ -332,7 +332,11 @@ async function start(){
  render();loadThumbs();cacheAll();
 }
 (async()=>{
- if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker' in navigator){ // pick up new versions right away
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('eom-r')){sessionStorage.setItem('eom-r',1);location.reload()}});
+ }
  idb=await idbOpen();
  const me=await idbDo('k','readonly',s=>s.get('me'));
  if(me?.PK){PK=me.PK;UID=me.UID;start()}else $('login').classList.remove('hide');
