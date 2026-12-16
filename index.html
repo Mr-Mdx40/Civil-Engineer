@@ -39,6 +39,11 @@ header p{margin:4px 0 0;color:#c9d4f0;font-size:14px}
 main{padding:0 0 110px}
 section{margin-top:18px}
 .band{background:var(--c);color:#fff;padding:14px 16px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;padding:16px}
+.sub{background:var(--c);color:#fff;border-radius:18px;min-height:128px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:start;box-shadow:0 4px 14px #0002}
+.sub b{font:800 22px/1.2 Cairo,sans-serif}
+.sub span{font-size:13px;opacity:.85;margin-top:4px}
+.back{color:#fff;font-size:22px;min-width:44px;height:44px;border-radius:10px;background:#fff2;align-self:center}
 .band h2{font-size:24px;font-weight:800}
 .band span{opacity:.85;font-size:14px}
 .band em{margin-inline-start:auto;font-style:normal;background:#fff3;border-radius:99px;padding:2px 10px;font-size:13px}
@@ -119,11 +124,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 </div>
 <header><div class="wrap">
   <div class="top"><div><h1><bdi>E-UOM</bdi></h1><p>قسم هندسة تقنيات البناء والإنشاءات · المرحلة الأولى · مسائي · <bdi>2026–2027</bdi></p></div><button class="out" id="out">خروج</button></div>
-  <div class="stats"><div><b id="sN">–</b>محاضرة</div><div><b id="sS">–</b>مادة</div></div>
-  <div class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="ابحث عن محاضرة… (مثلاً: الغايات، Forces)" aria-label="بحث"></div>
 </div></header>
-<nav class="chips" id="chips" aria-label="المواد"></nav>
-<button class="resume hide" id="resume"></button>
 <main id="list"><p class="note" id="status"></p></main>
 
 <div class="viewer hide" id="viewer" role="dialog" aria-modal="true" aria-label="قارئ المحاضرة">
@@ -165,7 +166,7 @@ const ordinal=n=>'المحاضرة '+(ORD[n]||n);
 const mb=b=>b?(b/1048576).toFixed(1)+' MB':'';
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2800)};
-let L=[],filter=store('mz-filter')||'all',PK=null,UID='',thumbs={};
+let L=[],subj=null,PK=null,UID='',thumbs={};
 const CN='eom-files-v2';
 
 /* ---------- device storage (IndexedDB): the login key and the notes ---------- */
@@ -212,28 +213,18 @@ $('lf').addEventListener('submit',async e=>{
 });
 
 /* ---------- list ---------- */
-function chips(){
- const subs=Object.keys(S).filter(k=>L.some(x=>x.subject===k));
- $('chips').innerHTML=[['all','الكل','#13254d'],...subs.map(k=>[k,S[k].ar,S[k].c])].map(([k,t,c])=>`<button data-k="${k}" style="--c:${c}" aria-pressed="${filter===k}">${esc(t)}</button>`).join('');
-}
 function render(){
- $('sN').textContent=L.length;$('sS').textContent=new Set(L.map(x=>x.subject)).size;chips();
- const q=$('q').value.trim().toLowerCase();let html='';
- for(const k of Object.keys(S).filter(k=>filter==='all'||filter===k)){
-  const s=S[k],items=L.filter(x=>x.subject===k&&(!q||(x.titleAr+' '+x.titleEn+' '+s.ar+' '+s.en+' '+x.num).toLowerCase().includes(q))).sort((a,b)=>a.num-b.num);
-  if(q&&!items.length)continue;
-  html+=`<section style="--c:${s.c}"><div class="band"><h2>${esc(s.ar)}</h2><span dir="ltr">${esc(s.en)}</span><em>${items.length} محاضرة</em></div>`;
-  html+=items.length?`<div class="grid">${items.map(x=>`<button class="card" data-id="${esc(x.id)}">
+ const box=$('list');
+ if(!subj||!S[subj]){ // home: subject cards only
+  box.innerHTML=`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="sub" data-k="${k}" style="--c:${s.c}"><b>${esc(s.ar)}</b><span dir="ltr">${esc(s.en)}</span></button>`).join('')}</div>`;return;
+ }
+ const s=S[subj],items=L.filter(x=>x.subject===subj).sort((a,b)=>a.num-b.num);
+ box.innerHTML=`<section style="--c:${s.c}"><div class="band"><button class="back" id="back" aria-label="رجوع للمواد">→</button><h2>${esc(s.ar)}</h2><span dir="ltr">${esc(s.en)}</span></div>`+
+  (items.length?`<div class="grid">${items.map(x=>`<button class="card" data-id="${esc(x.id)}">
    <div class="thumb" data-th="${esc(x.id)}">${thumbs[x.id]?`<img alt="" src="${thumbs[x.id]}">`:esc(x.num)}</div>
    <div class="info"><span class="num">${esc(ordinal(x.num))}</span><h3>${esc(x.titleAr)}</h3>${x.titleEn?`<span class="en">${esc(x.titleEn)}</span>`:''}
    <div class="meta">${x.pages?`<i>${esc(x.pages)} صفحات</i>`:''}</div></div></button>`).join('')}</div>`
-   :`<p class="empty">ما تنزلت محاضرات لهذي المادة بعد.</p>`;
-  html+='</section>';
- }
- $('list').innerHTML=html||'<p class="note">ماكو نتائج للبحث.</p>';
- const last=store('mz-last'),lx=last&&L.find(x=>x.id===last.id);
- $('resume').classList.toggle('hide',!lx);
- if(lx){$('resume').style.setProperty('--c',S[lx.subject]?.c||'#13254d');$('resume').innerHTML=`<span class="dot"></span><span><small>كمّل القراءة · صفحة ${esc(last.page||1)}</small><b>${esc(lx.titleAr)}</b></span>`;$('resume').dataset.id=lx.id;$('resume').dataset.page=last.page||1}
+   :`<p class="empty">ما تنزلت محاضرات لهذي المادة بعد.</p>`)+'</section>';
 }
 async function loadThumbs(){
  for(const x of L){if(thumbs[x.id]||!x.thumb)continue;
@@ -243,10 +234,11 @@ async function loadThumbs(){
 async function cacheAll(){ // silent: keeps every lecture on the phone for offline use
  try{const c=await caches.open(CN);for(const x of L)for(const f of [x.file,x.thumb]){if(!f||await c.match(f))continue;const r=await fetch(f);if(r.ok)await c.put(f,r)}}catch(e){}
 }
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.k;store('mz-filter',filter);render();scrollTo({top:$('chips').offsetTop})});
-$('q').addEventListener('input',render);
-$('list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openL(c.dataset.id)});
-$('resume').addEventListener('click',()=>openL($('resume').dataset.id,+$('resume').dataset.page));
+$('list').addEventListener('click',e=>{
+ const c=e.target.closest('.card');if(c)return openL(c.dataset.id);
+ const t=e.target.closest('.sub');if(t){subj=t.dataset.k;render();scrollTo(0,0);return}
+ if(e.target.closest('#back')){subj=null;render();scrollTo(0,0)}
+});
 
 /* ---------- viewer ---------- */
 let cur=null,doc=null,zoom=1,obs=null,lastPage=1,ann={},hist=[],tool={t:'pen',c:'#1d4ed8'},drawing=false;
