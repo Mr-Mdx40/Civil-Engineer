@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#13254d"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a3a57"><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="E-UOM">
 <title>E-UOM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0b1020);--card:light-dark(#fff,#151b2e);--ink:light-dark(#0f172a,#e8ecf6);--mute:light-dark(#5b6478,#9aa3b8);--line:light-dark(#e3e7f0,#252d45);--navy:#13254d;--gold:#f2b632}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0b1020);--card:light-dark(#fff,#151b2e);--ink:light-dark(#0f172a,#e8ecf6);--mute:light-dark(#5b6478,#9aa3b8);--line:light-dark(#e3e7f0,#252d45);--navy:#0a3a57;--gold:#f2b632}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
@@ -117,6 +117,17 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .tbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);padding:10px;display:flex;gap:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 .tbar input{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg)}
 .tbar .btn{flex:none}
+
+/* Al-Mustaqbal University colours: deep teal-blue from the college logo, gold accent */
+body{background:#0a3a57 linear-gradient(180deg,#0a3a57 0%,#0c5672 45%,#0f7590 100%) fixed;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;
+ background-image:radial-gradient(circle at 1px 1px,#fff 1.2px,transparent 0),linear-gradient(135deg,transparent 48%,#f2b632 49% 51%,transparent 52%);background-size:22px 22px,140px 140px}
+header{background:transparent;border-bottom:2px solid #f2b63266}
+header h1{color:#fff}header h1 bdi{background:linear-gradient(90deg,#fff,#ffe29a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.login{background:#0a3a57 linear-gradient(180deg,#0a3a57,#0f7590)}
+.empty,.note{color:#d6e6ee;border-color:#ffffff40}
+section .grid{padding-bottom:6px}
+.sub{box-shadow:0 8px 22px #0006}
 </style>
 </head>
 <body>
