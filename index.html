@@ -96,7 +96,9 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .out{margin-inline-start:auto;align-self:flex-start;color:#c9d4f0;border:1px solid #fff3;border-radius:10px;height:40px;padding:0 12px;font-size:14px}
 .pages,.thumb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .thumb img{pointer-events:none}
-.pw{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 2px 10px #0006}
+.pages{direction:ltr;touch-action:pan-x pan-y}
+#inner{margin:0 auto;padding:0 8px;transform-origin:0 0}
+.pw{position:relative;margin:0 0 10px;background:#fff;box-shadow:0 2px 10px #0006}
 .pw canvas{display:block;position:absolute;inset:0;width:100%;height:100%;box-shadow:none;margin:0}
 .pw .ink{pointer-events:none;background:transparent}
 .drawing .pw .ink{pointer-events:auto;touch-action:none;cursor:crosshair}
@@ -254,29 +256,52 @@ async function openL(id,page){
   doc=await pdfjsLib.getDocument({data:new Uint8Array(buf),disableFontFace:true}).promise;
   lastPage=page||1;$('vP').textContent=lastPage+' / '+doc.numPages;store('mz-last',{id:cur.id,page:lastPage});
   await layout();
-  if(page>1)$('pages').children[page-1]?.scrollIntoView();
+  if(page>1)PG(page)?.scrollIntoView();
  }catch(e){$('pages').innerHTML='<p class="load">ما گدرت أفتح المحاضرة. إذا أول مرة تفتحها، تأكد من النت.</p>'}
 }
 let W=0;
+const PG=i=>$('inner')?.children[i-1];
 async function layout(){
- const box=$('pages');box.innerHTML='';obs?.disconnect();
- W=Math.min(box.clientWidth-16,900)*zoom;const dpr=Math.min(devicePixelRatio||1,2.5);
- const p1=await doc.getPage(1),vp1=p1.getViewport({scale:1}),sc=W/vp1.width;
- for(let i=1;i<=doc.numPages;i++){const d=document.createElement('div');d.className='pw';d.dataset.p=i;d.style.width=W+'px';d.style.height=(vp1.height*sc)+'px';
-  d.innerHTML='<canvas class="pdf"></canvas><canvas class="ink"></canvas>';box.append(d)}
- obs=new IntersectionObserver(es=>{for(const en of es){if(!en.isIntersecting)continue;const d=en.target,i=+d.dataset.p;
+ const box=$('pages');box.innerHTML='<div id="inner"></div>';const inner=$('inner');obs?.disconnect();
+ W=Math.min(box.clientWidth-16,900)*zoom;
+ const p1=await doc.getPage(1),vp1=p1.getViewport({scale:1}),sc=W/vp1.width,H=vp1.height*sc;
+ // sharp at any zoom, but keep each canvas inside what phones can hold (about 16M pixels)
+ const dpr=Math.max(1,Math.min(devicePixelRatio||1,3,Math.sqrt(16e6/(W*H))));
+ inner.style.width=(W+16)+'px';
+ for(let i=1;i<=doc.numPages;i++){const d=document.createElement('div');d.className='pw';d.dataset.p=i;d.style.width=W+'px';d.style.height=H+'px';
+  d.innerHTML='<canvas class="pdf"></canvas><canvas class="ink"></canvas>';inner.append(d)}
+ obs=new IntersectionObserver(es=>{for(const en of es){const d=en.target,i=+d.dataset.p;
+   if(!en.isIntersecting){if(d.dataset.done){d.firstChild.width=d.lastChild.width=0;delete d.dataset.done}continue} // free far pages
    if(d.dataset.done)continue;d.dataset.done=1;
-   doc.getPage(i).then(pg=>{const vp=pg.getViewport({scale:sc*dpr}),c=d.firstChild;c.width=vp.width;c.height=vp.height;d.style.height=(vp.height/dpr)+'px';
-    const ink=d.lastChild;ink.width=vp.width;ink.height=vp.height;pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(()=>paint(i))});
- }},{root:box,rootMargin:'600px 0px'});
- for(const c of box.children)obs.observe(c);
+   doc.getPage(i).then(pg=>{if(!d.dataset.done)return;const vp=pg.getViewport({scale:sc*dpr}),c=d.firstChild;c.width=vp.width;c.height=vp.height;
+    const ink=d.lastChild;ink.width=vp.width;ink.height=vp.height;pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(()=>paint(i)).catch(()=>{})});
+ }},{root:box,rootMargin:'900px 900px'});
+ for(const c of inner.children)obs.observe(c);
 }
+/* pinch to zoom: live preview with a CSS scale, then re-draw the pages sharp at the new size */
+let pinch=null;
+const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+$('pages').addEventListener('touchstart',e=>{
+ if(!doc||drawing||e.touches.length!==2)return;const box=$('pages'),r=box.getBoundingClientRect(),[a,b]=e.touches;
+ const cx=(a.clientX+b.clientX)/2-r.left,cy=(a.clientY+b.clientY)/2-r.top;
+ const ox=$('inner').offsetLeft;pinch={d0:dist(a,b),s:1,cx,cy,ox,px:box.scrollLeft+cx-ox,py:box.scrollTop+cy};
+ $('inner').style.transformOrigin=pinch.px+'px '+pinch.py+'px';
+},{passive:true});
+$('pages').addEventListener('touchmove',e=>{
+ if(!pinch||e.touches.length!==2)return;e.preventDefault();
+ pinch.s=Math.max(.6/zoom,Math.min(5/zoom,dist(...e.touches)/pinch.d0));$('inner').style.transform=`scale(${pinch.s})`;
+},{passive:false});
+const endPinch=async()=>{if(!pinch)return;const p=pinch;pinch=null;if(Math.abs(p.s-1)<.03){$('inner').style.transform='';return}
+ zoom=Math.max(.6,Math.min(5,zoom*p.s));await layout();const box=$('pages');box.scrollLeft=p.px*p.s+$('inner').offsetLeft-p.cx;box.scrollTop=p.py*p.s-p.cy};
+$('pages').addEventListener('touchend',e=>{if(e.touches.length<2)endPinch()});
+$('pages').addEventListener('touchcancel',endPinch);
+document.addEventListener('gesturestart',e=>{if(!$('viewer').classList.contains('hide'))e.preventDefault()});
 function closeV(){$('viewer').classList.add('hide');document.body.style.overflow='';obs?.disconnect();doc?.destroy();doc=null;zoom=1;setDraw(false);$('tbar').classList.add('hide');if(L.length)render()}
 $('vX').addEventListener('click',closeV);
-$('pages').addEventListener('scroll',()=>{if(!doc)return;const box=$('pages'),c=box.firstElementChild;if(!c)return;
+$('pages').addEventListener('scroll',()=>{if(!doc)return;const box=$('pages'),c=PG(1);if(!c)return;
  const i=Math.min(doc.numPages,Math.floor((box.scrollTop+box.clientHeight/3)/(c.offsetHeight+10))+1);
  if(i!==lastPage){lastPage=i;$('vP').textContent=i+' / '+doc.numPages;store('mz-last',{id:cur.id,page:i})}},{passive:true});
-const rezoom=async f=>{if(!doc)return;const keep=lastPage;zoom=Math.max(.6,Math.min(3,zoom*f));await layout();$('pages').children[keep-1]?.scrollIntoView()};
+const rezoom=async f=>{if(!doc)return;const keep=lastPage;zoom=Math.max(.6,Math.min(5,zoom*f));await layout();PG(keep)?.scrollIntoView()};
 $('vIn').addEventListener('click',()=>rezoom(1.25));$('vOut').addEventListener('click',()=>rezoom(.8));
 $('viewer').addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -286,7 +311,7 @@ function pickTool(){for(const b of $('tools').querySelectorAll('[data-t]'))b.set
 $('vPen').addEventListener('click',()=>setDraw(!drawing));
 $('tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tool={t:b.dataset.t,c:b.dataset.c||tool.c};pickTool()});
 function paint(p){
- const d=$('pages').children[p-1];if(!d||!d.dataset.done)return;const c=d.lastChild,x=c.getContext('2d'),k=c.width;
+ const d=PG(p);if(!d||!d.dataset.done||!d.lastChild.width)return;const c=d.lastChild,x=c.getContext('2d'),k=c.width;
  x.clearRect(0,0,c.width,c.height);
  for(const s of ann[p]||[]){
   x.save();x.strokeStyle=x.fillStyle=s.c;
@@ -311,7 +336,7 @@ $('pages').addEventListener('pointerdown',e=>{
  const s={t:tool.t,c:tool.t==='hl'?'#facc15':tool.c,w:tool.t==='hl'?.022:.0035,p:[q]};
  (ann[p]=ann[p]||[]).push(s);live={p,s,c};paint(p);
 });
-$('pages').addEventListener('pointermove',e=>{if(!live)return;const c=e.target.closest('.ink')||$('pages').children[live.p-1].lastChild,q=pt(e,c);
+$('pages').addEventListener('pointermove',e=>{if(!live)return;const c=e.target.closest('.ink')||PG(live.p).lastChild,q=pt(e,c);
  if(live.erase)return eraseAt(live.p,q);const l=live.s.p.at(-1);if(Math.hypot(q[0]-l[0],q[1]-l[1])>.002){live.s.p.push(q);paint(live.p)}});
 const endStroke=()=>{if(!live)return;if(!live.erase){hist.push({p:live.p,add:live.s});save()}live=null};
 $('pages').addEventListener('pointerup',endStroke);$('pages').addEventListener('pointercancel',endStroke);
