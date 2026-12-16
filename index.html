@@ -39,10 +39,15 @@ header p{margin:4px 0 0;color:#c9d4f0;font-size:14px}
 main{padding:0 0 110px}
 section{margin-top:18px}
 .band{background:var(--c);color:#fff;padding:14px 16px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;padding:16px}
-.sub{background:var(--c);color:#fff;border-radius:18px;min-height:128px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:start;box-shadow:0 4px 14px #0002}
-.sub b{font:800 22px/1.2 Cairo,sans-serif}
-.sub span{font-size:13px;opacity:.85;margin-top:4px}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:26px 14px;padding:30px 16px 20px}
+.sub{position:relative;background:var(--c);color:#fff;border-radius:18px;border-start-start-radius:6px;min-height:168px;padding:14px 16px 16px;display:flex;flex-direction:column;align-items:flex-start;text-align:start;box-shadow:0 6px 16px #0002;
+ background-image:linear-gradient(160deg,#ffffff26,#0000 45%),radial-gradient(circle at 85% 20%,#ffffff1f 0 40px,#0000 41px)}
+.sub::before{content:"";position:absolute;bottom:100%;inset-inline-start:0;width:46%;height:16px;background:var(--c);border-radius:10px 14px 0 0;filter:brightness(.82)}
+.sub::after{content:"";position:absolute;inset:8px 8px auto;height:6px;border-radius:4px;background:#ffffff40}
+.sub svg{width:58px;height:58px;margin:8px 0 auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #0003)}
+.sub b{font:800 21px/1.2 Cairo,sans-serif;margin-top:12px}
+.sub span{font-size:12.5px;opacity:.85;margin-top:4px}
+@media(prefers-reduced-motion:no-preference){.sub{transition:transform .12s}.sub:active{transform:scale(.97)}}
 .back{color:#fff;font-size:22px;min-width:44px;height:44px;border-radius:10px;background:#fff2;align-self:center}
 .band h2{font-size:24px;font-weight:800}
 .band span{opacity:.85;font-size:14px}
@@ -161,6 +166,13 @@ const S={
  drawing:{ar:'الرسم الهندسي',en:'Engineering Drawing',c:'#b91c1c'},
  english:{ar:'المهارات الإنكليزية',en:'Advanced English Skills',c:'#9f1239'},
  rights:{ar:'الحقوق والديمقراطية',en:'Rights & Democracy',c:'#4d7c0f'}};
+const ICO={ // white line logos, one per subject (64x64)
+ math:'<path d="M6 50H58M12 58V6"/><path d="M18 10Q32 66 54 10" stroke-width="3.5"/><path d="M26 58 60 24" stroke-dasharray="3 5" stroke-width="2.5"/><circle cx="43" cy="41" r="3.5" fill="currentColor"/><text x="50" y="62" font-size="11" font-style="italic" fill="currentColor" stroke="none" font-family="Georgia,serif">f(x)</text>',
+ physics:'<ellipse cx="32" cy="32" rx="25" ry="10"/><ellipse cx="32" cy="32" rx="25" ry="10" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="25" ry="10" transform="rotate(-60 32 32)"/><circle cx="32" cy="32" r="5" fill="currentColor"/>',
+ mechanics:'<path d="M8 48H56L44 28H20Z M20 28 32 48 44 28 M14 38H50"/><path d="M32 6V22M26 16l6 7 6-7" stroke-width="3.5"/><path d="M6 56h12M46 56h12M12 48 8 56M52 48l4 8"/>',
+ drawing:'<path d="M32 8 54 20V44L32 56 10 44V20Z M10 20 32 32 54 20 M32 32V56"/><path d="M4 24V46M1 24h6M1 46h6" stroke-width="2"/>',
+ english:'<path d="M8 12H48a6 6 0 0 1 6 6V36a6 6 0 0 1-6 6H26L14 52V42H8a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6Z"/><text x="28" y="34" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor" stroke="none" font-family="Georgia,serif">Aa</text>',
+ rights:'<path d="M32 8V54M20 56H44M12 16H52"/><path d="M12 16 4 34H20ZM52 16 44 34H60Z"/><path d="M4 34a8 5 0 0 0 16 0M44 34a8 5 0 0 0 16 0"/><circle cx="32" cy="10" r="3" fill="currentColor"/>'};
 const ORD=['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة','الثانية عشرة','الثالثة عشرة','الرابعة عشرة','الخامسة عشرة'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -218,7 +230,7 @@ $('lf').addEventListener('submit',async e=>{
 function render(){
  const box=$('list');
  if(!subj||!S[subj]){ // home: subject cards only
-  box.innerHTML=`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="sub" data-k="${k}" style="--c:${s.c}"><b>${esc(s.ar)}</b><span dir="ltr">${esc(s.en)}</span></button>`).join('')}</div>`;return;
+  box.innerHTML=`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="sub" data-k="${k}" style="--c:${s.c}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICO[k]}</svg><b>${esc(s.ar)}</b><span dir="ltr">${esc(s.en)}</span></button>`).join('')}</div>`;return;
  }
  const s=S[subj],items=L.filter(x=>x.subject===subj).sort((a,b)=>a.num-b.num);
  box.innerHTML=`<section style="--c:${s.c}"><div class="band"><button class="back" id="back" aria-label="رجوع للمواد">→</button><h2>${esc(s.ar)}</h2><span dir="ltr">${esc(s.en)}</span></div>`+
