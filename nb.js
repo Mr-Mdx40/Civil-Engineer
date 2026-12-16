@@ -14,7 +14,7 @@ async function ready(){if(!libs){css('lib/katex.min.css');libs=Promise.all([load
 const AR='٠١٢٣٤٥٦٧٨٩';
 function norm(s){
  return s.replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[×✕]/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/√/g,'sqrt').replace(/π/g,'pi')
-  .replace(/²/g,'^2').replace(/³/g,'^3').replace(/،/g,',').replace(/→/g,'->').replace(/∞/g,'Infinity').replace(/\bans\b/gi,()=>ans?`(${ans})`:'0').trim();
+  .replace(/²/g,'^2').replace(/³/g,'^3').replace(/،/g,',').replace(/→/g,'->').replace(/∞/g,'Infinity').replace(/[θΘ]/g,'theta').replace(/α/g,'alpha').replace(/β/g,'beta').replace(/ω/g,'omega').replace(/σ/g,'sigma').replace(/τ/g,'tau').replace(/ρ/g,'rho').replace(/μ/g,'mu').replace(/λ/g,'lambda').replace(/[φϕ]/g,'phi').replace(/Δ/g,'delta').replace(/[·•]/g,'*').replace(/\bans\b/gi,()=>ans?`(${ans})`:'0').trim();
 }
 const tex=e=>{try{return nerdamer(e).toTeX()}catch(x){return String(e)}};
 const K=t=>{try{return katex.renderToString(t,{throwOnError:false,displayMode:true})}catch(x){return '<code>'+esc(t)+'</code>'}};
@@ -27,6 +27,33 @@ const trig=()=>deg?{sin:x=>Math.sin(x*Math.PI/180),cos:x=>Math.cos(x*Math.PI/180
 const step=(t,m)=>`<li><span>${esc(t)}</span>${m?`<div dir="ltr">${K(m)}</div>`:''}</li>`;
 const VAR=s=>(s.match(/(?:^|\s)(?:بالنسبة\s*(?:ل|الى|إلى)?|wrt|with respect to|d\/d)\s*([a-z])\b/i)||[])[1]||(/\bx\b/.test(s)||!/[a-z]/i.test(s.replace(/sin|cos|tan|log|ln|sqrt|exp|pi|abs/g,''))?'x':(s.replace(/sin|cos|tan|log|ln|sqrt|exp|pi|abs|e\b/g,'').match(/[a-z]/i)||['x'])[0]);
 function strip(s,words){for(const w of words)s=s.replace(new RegExp(w,'ig'),' ');return s.replace(/^[\s:،,]+|[\s:،,]+$/g,'').trim()}
+
+/* ---------- laws written by hand: v=d/t, then give values ---------- */
+const FN=new Set(['sin','cos','tan','asin','acos','atan','sqrt','ln','log','log10','exp','abs','pi','e','Infinity']),GR=new Set(['theta','alpha','beta','omega','sigma','tau','rho','mu','lambda','phi','delta']);
+const UNITS='kN|N|MPa|kPa|Pa|GPa|km|cm|mm|m|kg|g|s|sec|min|h|hr|J|kJ|W|kW|m/s|km/h|m/s\\^2|m/s2|rad|deg|°';
+const idents=e=>[...new Set((e.match(/[A-Za-z_][A-Za-z0-9_]*/g)||[]).filter(w=>!FN.has(w)))];
+function implicit(e){ // vt -> v*t , 2x -> 2*x , 2(x) -> 2*(x)
+ e=e.replace(/[A-Za-z_][A-Za-z0-9_]*/g,w=>FN.has(w)||GR.has(w)||/^[A-Za-z]\d*$/.test(w)||w.includes('_')?w:(w.match(/[A-Za-z]\d*/g)||[w]).join('*'));
+ return e.replace(/(^|[^A-Za-z0-9_.])(\d+(?:\.\d+)?)\s*(?=[A-Za-z(])/g,'$1$2*').replace(/\)\s*(?=[A-Za-z0-9(])/g,')*');
+}
+function degWrap(e){if(!deg)return e;let out='',i=0;const re=/\b(sin|cos|tan)\(/g;let m;
+ while((m=re.exec(e))){let j=m.index+m[0].length,d=1;while(j<e.length&&d){if(e[j]==='(')d++;else if(e[j]===')')d--;j++}
+  out+=e.slice(i,m.index+m[0].length)+'('+e.slice(m.index+m[0].length,j-1)+')*pi/180)';i=j;re.lastIndex=j}
+ return out+e.slice(i)}
+function assign(q){ // "d = 100 m" -> ['d','100']
+ const m=q.match(new RegExp('^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+?)\\s*(?:'+UNITS+')?\\s*$'));if(!m)return null;
+ const r=m[2];return /^[-+*/^().\d\s]+$|^[-+*/^().\d\s]*(pi|e)[-+*/^().\d\s]*$/.test(r)&&/\d|pi/.test(r)?[m[1],r]:null}
+function lawSolve(L,R,vals,u){
+ const ex=degWrap(`(${L})-(${R})`),sub={};for(const k in vals)sub[k]=`(${vals[k]})`;
+ const se=nerdamer(ex,sub).toString();let r=nerdamer.solve(se,u).toString().replace(/[\[\]]/g,'').split(',').filter(Boolean);
+ let d=r.map(x=>{try{return +nerdamer(x).evaluate().text('decimals')}catch(z){return NaN}}).filter(isFinite);
+ if(d.some(x=>x>0))d=d.filter(x=>x>0);d=d.filter((x,i)=>d.findIndex(y=>Math.abs(y-x)<1e-9*Math.max(1,Math.abs(x)))===i);
+ if(!d.length)throw new Error('ما لگيت قيمة حقيقية لـ '+u+' بهاي القيم.');
+ const st=[step('القانون:',`${tex(L)} = ${tex(R)}`),
+  step('نعوّض القيم:',Object.entries(vals).map(([k,v])=>`${tex(k)} = ${String(v).replace(/\*/g,'\\cdot ')}`).join(',\\quad ')),
+  step(`نحل لـ ${u}:`,d.map(x=>`${tex(u)} = ${num(x).replace('×10^','\\times10^{')+(num(x).includes('×10^')?'}':'')}`).join(',\\quad '))];
+ if(deg&&/sin|cos|tan/.test(L+R))st.push(step('الزوايا محسوبة بالدرجات (DEG).'));
+ return {steps:st,ans:String(d[0])}}
 
 function solve(q){
  const raw=norm(q);
@@ -70,6 +97,13 @@ function solve(q){
  if(/=/.test(s)&&!/==/.test(s)){
   const e=strip(s,['حل المعادلات','حل المعادلة','حل','جد قيمة','جد','solve','find']);
   const eqs=e.split(/[,;\n]|\s+و\s+/).map(x=>x.trim()).filter(Boolean);
+  { const asg=[],laws=[];for(const q of eqs){const a=assign(q);if(a&&!asg.some(x=>x[0]===a[0]))asg.push(a);else laws.push(implicit(q))}
+    if(laws.length===1&&(asg.length||(!/(^|\s)(حل|solve|جد|find)(?=[\s(:]|$)/i.test(s)&&idents(laws[0]).length>=2))){
+     const [L,R]=laws[0].split('='),vs=idents(laws[0]),vals=Object.fromEntries(asg),unk=vs.filter(v=>!(v in vals));
+     if(!asg.length)return {kind:'قانون',form:{L,R,vars:vs},steps:[step('القانون:',`${tex(L)} = ${tex(R)}`)],ans:''};
+     if(unk.length!==1)throw new Error(unk.length?'باقي أكثر من مجهول: '+unk.join(' ، ')+'. انطيني قيمهم إلا واحد.':'كل المتغيرات إلها قيم، شيل قيمة اللي تريد تحسبه.');
+     const r=lawSolve(L,R,vals,unk[0]);return {kind:'قانون',steps:r.steps,ans:r.ans};}
+    if(asg.length&&!laws.length&&eqs.length===1){} }
   if(eqs.length>1){const r=nerdamer.solveEquations(eqs),out=r.map(([k,v])=>`${k} = ${tex(String(v))}`).join(',\\quad ');
    return {kind:'منظومة معادلات',steps:[step('نحل المعادلات سوية (بالتعويض أو الحذف):',eqs.map(tex).join('\\\\')),step('الحل:',out)],ans:r.map(([k,v])=>k+'='+v).join(', ')}}
   const v=VAR(e),[L,R]=e.split('='),ex=`(${L})-(${R})`,st=[step('نرتّب المعادلة بحيث يكون الطرف الأيمن صفر:',`${tex(nerdamer(`expand(${ex})`).toString())} = 0`)];
@@ -100,9 +134,17 @@ async function loadData(){data=await H.idbDo('ann','readonly',s=>s.get(H.uid+':n
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>H.idbDo('ann','readwrite',s=>s.put(data,H.uid+':nb')),300)}
 function cellHTML(c,i){
  if(c.note)return `<div class="nc note" data-i="${i}"><p dir="auto">${esc(c.q)}</p><button class="del" aria-label="حذف">✕</button></div>`;
- let body;try{const r=solve(c.q);body=`<div class="kind">${esc(r.kind)}</div><ol class="steps">${r.steps.join('')}</ol>`;c.ans=r.ans}
+ let body;try{const r=solve(c.q);body=`<div class="kind">${esc(r.kind)}</div><ol class="steps">${r.steps.join('')}</ol>`;c.ans=r.ans;
+  if(r.form){c.form=r.form;c.vals=c.vals||{};body+=`<div class="fv">${r.form.vars.map(v=>`<label dir="ltr"><span>${esc(v)} =</span><input data-v="${esc(v)}" value="${esc(c.vals[v]||'')}" inputmode="decimal" autocapitalize="off" autocorrect="off" placeholder="؟"></label>`).join('')}</div><div class="fres">${fres(c)}</div>`}}
  catch(e){body=`<div class="err">${esc(e.message&&/[\u0600-\u06FF]/.test(e.message)?e.message:'ما گدرت أحل هذا. جرّب تكتبه بشكل ثاني، مثلاً: حل x^2-5x+6=0')}</div>`}
  return `<div class="nc" data-i="${i}"><div class="q" dir="auto">${esc(c.q)}</div>${body}<div class="ca"><button class="use" aria-label="استخدم السؤال">↺ تعديل</button><button class="del" aria-label="حذف">✕</button></div></div>`;
+}
+function fres(c){
+ const f=c.form,vals={};for(const v of f.vars){const x=(c.vals[v]||'').trim().replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[×]/g,'*').replace(/،/g,'.');if(x)vals[v]=x}
+ const unk=f.vars.filter(v=>!(v in vals));
+ if(unk.length!==1)return `<p class="fh">اكتب قيم ${f.vars.length-1} من المتغيرات، وخلّي اللي تريد تحسبه فارغ.</p>`;
+ try{for(const v in vals)if(!/^[-+*/^().\d\s]+$|pi/.test(vals[v]))throw new Error('القيمة لازم تكون رقم: '+v);const r=lawSolve(f.L,f.R,vals,unk[0]);c.ans=r.ans;return `<ol class="steps">${r.steps.slice(1).join('')}</ol>`}
+ catch(e){return `<div class="err">${esc(/[\u0600-\u06FF]/.test(e.message||'')?e.message:'ما گدرت أحسبها بهاي القيم.')}</div>`}
 }
 function draw(){
  const p=data.pages[page];
@@ -114,7 +156,7 @@ function draw(){
  const sc=$('nbCells');sc.scrollTop=sc.scrollHeight;
 }
 function add(note){
- const q=$('nbIn').value.trim();if(!q)return;
+ const q=$('nbIn').value.trim();if(!q)return;$('nbPrev')&&($('nbPrev').innerHTML='');
  data.pages[page].cells.push(note?{q,note:1}:{q});$('nbIn').value='';draw();save();
  const last=data.pages[page].cells.at(-1);if(!note&&last.ans!==undefined)ans=last.ans;
 }
@@ -130,8 +172,8 @@ function ui(){
  const d=document.createElement('div');d.className='nbv hide';d.id='nb';d.setAttribute('role','dialog');d.setAttribute('aria-label','النوت بوك');
  d.innerHTML=`<div class="vbar"><button id="nbX" aria-label="رجوع">→</button><div class="t">النوت بوك والحاسبة</div><select id="nbPg" aria-label="الصفحة"></select><button id="nbRen" aria-label="تسمية الصفحة">✎</button></div>
  <div class="nbcells" id="nbCells"></div>
- <div class="nbin"><div class="modes"><button id="nbDeg">DEG</button><button id="nbEng">NORM</button><button id="nbKb">⌨︎ الحاسبة</button><button id="nbNote">ملاحظة</button><button id="nbClr">مسح</button></div>
- <div class="row"><textarea id="nbIn" rows="2" dir="auto" placeholder="اكتب السؤال… مثلاً: حل x^2-5x+6=0" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn" id="nbGo">حل</button></div>
+ <div class="nbin"><div class="modes"><button id="nbDeg">DEG</button><button id="nbEng">NORM</button><button id="nbPen" aria-pressed="false">✍️ بالقلم</button><button id="nbKb">⌨︎ الحاسبة</button><button id="nbNote">ملاحظة</button><button id="nbClr">مسح</button></div>
+ <div class="row"><textarea id="nbIn" rows="2" dir="auto" placeholder="اكتب السؤال… مثلاً: حل x^2-5x+6=0" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn" id="nbGo">حل</button></div><div class="nbprev" id="nbPrev" aria-live="polite"></div>
  <div class="keys hide" id="nbKeys">${KEYS.map(([v,l])=>`<button data-v="${esc(v)}">${esc(l||v)}</button>`).join('')}<button data-v="⌫" class="bk">⌫</button></div></div>`;
  document.body.append(d);
  $('nbX').onclick=()=>{d.classList.add('hide');document.body.style.overflow=''};
@@ -150,6 +192,12 @@ function ui(){
  $('nbCells').addEventListener('click',e=>{const c=e.target.closest('.nc');if(!c)return;const i=+c.dataset.i,cells=data.pages[page].cells;
   if(e.target.closest('.del')){const b=e.target.closest('.del');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}cells.splice(i,1);draw();save()}
   else if(e.target.closest('.use')){$('nbIn').value=cells[i].q;$('nbIn').focus()}});
+ $('nbCells').addEventListener('input',e=>{const t=e.target.closest('.fv input');if(!t)return;const c=t.closest('.nc'),cell=data.pages[page].cells[+c.dataset.i];
+  cell.vals=cell.vals||{};cell.vals[t.dataset.v]=t.value;c.querySelector('.fres').innerHTML=fres(cell);if(cell.ans)ans=cell.ans;save()});
+ $('nbPen').onclick=()=>{const on=d.classList.toggle('penin');$('nbPen').setAttribute('aria-pressed',on);if(on){$('nbKeys').classList.add('hide');$('nbKb').setAttribute('aria-pressed',false);$('nbIn').setAttribute('dir','ltr');$('nbIn').placeholder='اكتب بالقلم هنا… مثلاً v = d/t';$('nbIn').focus()}else{$('nbIn').setAttribute('dir','auto');$('nbIn').placeholder='اكتب السؤال… مثلاً: حل x^2-5x+6=0'}prev()};
+ let pt=0;const prev=()=>{clearTimeout(pt);pt=setTimeout(()=>{const q=$('nbIn').value.trim(),o=$('nbPrev');if(!d.classList.contains('penin')||!q){o.innerHTML='';return}
+  try{const r=solve(q);o.innerHTML=r.form?'قانون: '+r.form.vars.map(esc).join('، ')+'. اضغط حل حتى تكتب القيم':(r.ans!==''?'<span dir="ltr">= '+esc(String(r.ans).slice(0,80))+'</span>':'')}catch(x){o.innerHTML='<span class="mut">كمّل الكتابة…</span>'}},450)};
+ $('nbIn').addEventListener('input',prev);
 }
 
 /* ---------- handwriting pages (Apple Pencil / stylus) with palm rejection ---------- */
