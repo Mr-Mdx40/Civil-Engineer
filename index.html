@@ -99,15 +99,16 @@ section{margin-top:18px}
 .keys button{height:42px;border-radius:9px;background:#ffffff1c;color:#fff;font-size:15px;font-weight:600}
 .keys button:active{background:#ffffff38}
 .keys button[data-v="="],.keys .bk{background:#f2b63240}
-.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:26px 14px;padding:30px 16px 20px}
-.sub{position:relative;background:var(--c);color:#fff;border-radius:18px;border-start-start-radius:6px;min-height:168px;padding:14px 16px 16px;display:flex;flex-direction:column;align-items:flex-start;text-align:start;box-shadow:0 6px 16px #0002;
- background-image:linear-gradient(160deg,#ffffff26,#0000 45%),radial-gradient(circle at 85% 20%,#ffffff1f 0 40px,#0000 41px)}
-.sub::before{content:"";position:absolute;bottom:100%;inset-inline-start:0;width:46%;height:16px;background:var(--c);border-radius:10px 14px 0 0;filter:brightness(.82)}
-.sub::after{content:"";position:absolute;inset:8px 8px auto;height:6px;border-radius:4px;background:#ffffff40}
-.sub svg{width:58px;height:58px;margin:8px 0 auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #0003)}
-.sub b{font:800 21px/1.2 Cairo,sans-serif;margin-top:12px}
-.sub span{font-size:12.5px;opacity:.85;margin-top:4px}
-@media(prefers-reduced-motion:no-preference){.sub{transition:transform .12s}.sub:active{transform:scale(.97)}}
+.subs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 10px;padding:26px 14px 24px;max-width:560px;margin:0 auto}
+.app{display:flex;flex-direction:column;align-items:center;gap:7px;color:#fff;min-width:0;-webkit-tap-highlight-color:transparent}
+.app .ic{position:relative;width:min(64px,19vw);aspect-ratio:1;border-radius:23%;display:grid;place-items:center;overflow:hidden;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--c) 72%,#fff) 0%,var(--c) 55%,color-mix(in srgb,var(--c) 80%,#000) 100%);
+ box-shadow:0 6px 14px #0005,inset 0 1px 0 #ffffff55,inset 0 -1px 0 #0003}
+.app .ic::after{content:"";position:absolute;inset:0 0 52%;background:linear-gradient(180deg,#ffffff30,#fff0);pointer-events:none}
+.app svg{width:64%;height:64%;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1.5px #0004)}
+.app b{font:600 12.5px/1.25 "IBM Plex Sans Arabic",system-ui,sans-serif;text-align:center;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 3px #0008}
+.app.gold .ic{--c:#f2b632}.app.gold svg{stroke:#3a2a00;filter:none}
+@media(prefers-reduced-motion:no-preference){.app .ic{transition:transform .15s,filter .15s}.app:active .ic{transform:scale(.9);filter:brightness(.85)}}
 .back{color:#fff;font-size:22px;min-width:44px;height:44px;border-radius:10px;background:#fff2;align-self:center}
 .band h2{font-size:24px;font-weight:800}
 .band span{opacity:.85;font-size:14px}
@@ -188,7 +189,6 @@ header h1{color:#fff}header h1 bdi{background:linear-gradient(90deg,#fff,#ffe29a
 .login{background:#0a3a57 linear-gradient(180deg,#0a3a57,#0f7590)}
 .empty,.note{color:#d6e6ee;border-color:#ffffff40}
 section .grid{padding-bottom:6px}
-.sub{box-shadow:0 8px 22px #0006}
 </style>
 </head>
 <body>
@@ -328,7 +328,7 @@ function render(){
  const box=$('list');
  if(subj==='week'){box.innerHTML=weekHTML();return}
  if(!subj||!S[subj]){ // home: today's classes, then subject folders
-  box.innerHTML=todayHTML()+`<button class="nbcard" id="nbOpen"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="6" width="40" height="52" rx="5"/><rect x="18" y="12" width="28" height="11" rx="2"/><path d="M20 32h4M30 32h4M40 32h4M20 40h4M30 40h4M40 40h4M20 48h4M30 48h4M40 48h4"/></svg><span><b>النوت بوك والحاسبة الهندسية</b><small>اكتب السؤال ويحلّه خطوة بخطوة</small></span></button>`+`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="sub" data-k="${k}" style="--c:${s.c}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICO[k]}</svg><b>${esc(s.ar)}</b><span dir="ltr">${esc(s.en)}</span></button>`).join('')}</div>`;return;
+  box.innerHTML=todayHTML()+`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="app sub" data-k="${k}" style="--c:${s.c}" aria-label="${esc(s.ar)}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true">${ICO[k]}</svg></i><b>${esc(s.ar)}</b></button>`).join('')}<button class="app gold" id="nbOpen" aria-label="النوت بوك والحاسبة"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="7" width="36" height="50" rx="5"/><rect x="20" y="13" width="24" height="10" rx="2"/><path d="M22 32h3M31 32h3M40 32h3M22 40h3M31 40h3M40 40h3M22 48h3M31 48h3M40 48h3"/></svg></i><b>النوت بوك</b></button><button class="app" id="week2" style="--c:#e5484d" aria-label="الجدول الكامل"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="13" width="44" height="41" rx="7"/><path d="M10 25h44M22 8v10M42 8v10M20 34h5M30 34h5M40 34h4M20 44h5M30 44h5"/></svg></i><b>الجدول</b></button></div>`;return;
  }
  const s=S[subj],items=L.filter(x=>x.subject===subj).sort((a,b)=>a.num-b.num);
  box.innerHTML=`<section style="--c:${s.c}"><div class="band"><button class="back" id="back" aria-label="رجوع للمواد">→</button><h2>${esc(s.ar)}</h2><span dir="ltr">${esc(s.en)}</span></div>`+
@@ -350,7 +350,7 @@ $('list').addEventListener('click',e=>{
  const c=e.target.closest('.card');if(c)return openL(c.dataset.id);
  const t=e.target.closest('.sub');if(t){subj=t.dataset.k;render();scrollTo(0,0);return}
  if(e.target.closest('#back')){subj=null;render();scrollTo(0,0)}
- if(e.target.closest('#week')){subj='week';render();scrollTo(0,0)}
+ if(e.target.closest("#week,#week2")){subj='week';render();scrollTo(0,0)}
  if(e.target.closest('#nbOpen'))window.openNB?.();
 });
 
