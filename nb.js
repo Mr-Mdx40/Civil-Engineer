@@ -1,0 +1,200 @@
+/* E-UOM smart notebook + engineering scientific calculator.
+   Works offline: math.js (numbers, units), nerdamer (algebra & calculus), KaTeX (math display).
+   Notebook pages are saved on this device only (IndexedDB), per user. */
+(function(){
+const H=window.EOMNB; // helpers from index.html: idbDo, esc, toast, uid
+const $=id=>document.getElementById(id), esc=H.esc;
+let libs=null, data=null, page=0, deg=true, eng=false, ans='', saveT=0;
+
+function load(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+function css(href){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.append(l)}
+async function ready(){if(!libs){css('lib/katex.min.css');libs=Promise.all([load('lib/math.js'),load('lib/nerdamer.js'),load('lib/katex.min.js')])}return libs}
+
+/* ---------- maths engine ---------- */
+const AR='٠١٢٣٤٥٦٧٨٩';
+function norm(s){
+ return s.replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[×✕]/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/√/g,'sqrt').replace(/π/g,'pi')
+  .replace(/²/g,'^2').replace(/³/g,'^3').replace(/،/g,',').replace(/→/g,'->').replace(/∞/g,'Infinity').replace(/\bans\b/gi,()=>ans?`(${ans})`:'0').trim();
+}
+const tex=e=>{try{return nerdamer(e).toTeX()}catch(x){return String(e)}};
+const K=t=>{try{return katex.renderToString(t,{throwOnError:false,displayMode:true})}catch(x){return '<code>'+esc(t)+'</code>'}};
+const num=v=>{const n=Number(v);if(!isFinite(n))return String(v);
+ if(eng&&n!==0){const e=Math.floor(Math.log10(Math.abs(n))/3)*3;return +(n/10**e).toPrecision(6)+(e?'×10^'+e:'')}
+ return String(+n.toPrecision(10))};
+const dec=e=>{try{const v=nerdamer(e).evaluate().text('decimals');return isFinite(+v)?num(v):null}catch(x){return null}};
+const trig=()=>deg?{sin:x=>Math.sin(x*Math.PI/180),cos:x=>Math.cos(x*Math.PI/180),tan:x=>Math.tan(x*Math.PI/180),
+  asin:x=>Math.asin(x)*180/Math.PI,acos:x=>Math.acos(x)*180/Math.PI,atan:x=>Math.atan(x)*180/Math.PI}:{};
+const step=(t,m)=>`<li><span>${esc(t)}</span>${m?`<div dir="ltr">${K(m)}</div>`:''}</li>`;
+const VAR=s=>(s.match(/(?:^|\s)(?:بالنسبة\s*(?:ل|الى|إلى)?|wrt|with respect to|d\/d)\s*([a-z])\b/i)||[])[1]||(/\bx\b/.test(s)||!/[a-z]/i.test(s.replace(/sin|cos|tan|log|ln|sqrt|exp|pi|abs/g,''))?'x':(s.replace(/sin|cos|tan|log|ln|sqrt|exp|pi|abs|e\b/g,'').match(/[a-z]/i)||['x'])[0]);
+function strip(s,words){for(const w of words)s=s.replace(new RegExp(w,'ig'),' ');return s.replace(/^[\s:،,]+|[\s:،,]+$/g,'').trim()}
+
+function solve(q){
+ const raw=norm(q);
+ let s=raw, m;
+ // ---- limit
+ if(/(^|\s)(غاية|نهاية|limit|lim)(?=[\s(:]|$)/i.test(s)||/->/.test(s)&&!/=/.test(s)){
+  m=s.match(/([a-z])\s*->\s*([^\s]+)/i);if(!m)throw new Error('اكتب الغاية هيج: غاية (sin(x))/x عندما x->0');
+  const v=m[1],a=m[2].replace(/Infinity/,'Infinity');let e=strip(s.replace(m[0],''),['غاية','نهاية','limit','lim','عندما','when','as','of']);
+  const st=[];let sub=null;try{sub=nerdamer(e,{[v]:a}).evaluate().text('decimals')}catch(x){}
+  if(sub===null||/NaN|undefined|Infinity/.test(String(sub))||!isFinite(+sub))st.push(step('التعويض المباشر يعطي صيغة غير محددة (مثل 0/0)، فنبسّط أو نستخدم قواعد الغايات.',`\\lim_{${v}\\to ${a==='Infinity'?'\\infty':a}} ${tex(e)}`));
+  else st.push(step('التعويض المباشر: نعوّض '+v+' = '+a+' بالدالة.',`${tex(e)}\\Big|_{${v}=${a}}`));
+  const r=nerdamer(`limit(${e},${v},${a})`).toString();
+  st.push(step('النتيجة:',`\\lim_{${v}\\to ${a==='Infinity'?'\\infty':a}} ${tex(e)} = ${tex(r)}`));
+  return {kind:'غاية',steps:st,ans:r};
+ }
+ // ---- derivative
+ if(/(^|\s)(اشتق|مشتقة|المشتقة|derivative|diff|differentiate)(?=[\s(:]|$)/i.test(s)||/^d\/d[a-z]/i.test(s)){
+  const v=VAR(s);let e=strip(s.replace(/d\/d[a-z]/i,''),['المشتقة','مشتقة','اشتق','derivative of','derivative','differentiate','diff','بالنسبة\\s*(ل|الى|إلى)?\\s*[a-z]\\b','with respect to [a-z]','wrt [a-z]','of']);
+  const st=[];if(/\*/.test(e)&&!/^\(.*\)$/.test(e))st.push(step('نستخدم قاعدة الضرب: (uv)′ = u′v + uv′'));
+  if(/\//.test(e))st.push(step('نستخدم قاعدة القسمة: (u/v)′ = (u′v − uv′)/v²'));
+  if(/(sin|cos|tan|sqrt|ln|log|exp)\s*\(.*[a-z].*[\^*+\-]/i.test(e))st.push(step('نستخدم قاعدة السلسلة للدالة المركّبة: f(g(x))′ = f′(g(x))·g′(x)'));
+  const r=nerdamer.diff(e,v),rs=nerdamer(`simplify(${r})`).toString();
+  st.push(step('المشتقة:',`\\frac{d}{d${v}}\\left(${tex(e)}\\right) = ${tex(rs)}`));
+  return {kind:'مشتقة',steps:st,ans:rs};
+ }
+ // ---- integral
+ if(/(^|\s)(كامل|تكامل|integrate|integral|int)(?=[\s(:]|$)|∫/i.test(s)){
+  const v=VAR(s);m=s.match(/(?:من|from)\s*([^\s]+)\s*(?:الى|إلى|لـ|to)\s*([^\s]+)/i);
+  let e=strip(s.replace(m?m[0]:'',''),['∫','تكامل','كامل','integrate','integral of','integral','int','d[a-z]\\b','بالنسبة\\s*(ل|الى|إلى)?\\s*[a-z]\\b']);
+  const F=nerdamer(`integrate(${e},${v})`).toString(),st=[step('نجد الدالة الأصلية (المقابلة):',`\\int ${tex(e)}\\,d${v} = ${tex(F)}${m?'':' + C'}`)];
+  if(!m)return {kind:'تكامل',steps:st,ans:F+' + C'};
+  const [a,b]=[m[1],m[2]],val=nerdamer(`defint(${e},${a},${b},${v})`),vs=val.toString(),vd=dec(vs);
+  st.push(step('نعوّض الحدود: F(b) − F(a)',`\\left[${tex(F)}\\right]_{${a}}^{${b}} = ${tex(vs)}${vd&&vd!==vs?' \\approx '+vd:''}`));
+  return {kind:'تكامل محدد',steps:st,ans:vs};
+ }
+ // ---- simplify / factor / expand
+ for(const [re,fn,name] of [[/(^|\s)(بسط|بسّط|تبسيط|simplify)(?=[\s(:]|$)/i,'simplify','تبسيط'],[/(^|\s)(حلل|حلّل|تحليل|factor)(?=[\s(:]|$)/i,'factor','تحليل'],[/(^|\s)(فك|افتح|expand)(?=[\s(:]|$)/i,'expand','فك الأقواس']])
+  if(re.test(s)){const e=strip(s,['بسّط','بسط','تبسيط','simplify','حلّل','حلل','تحليل','factor','فك','افتح','expand']);const r=nerdamer(`${fn}(${e})`).toString();
+   return {kind:name,steps:[step(name+':',`${tex(e)} = ${tex(r)}`)],ans:r}}
+ // ---- equations
+ if(/=/.test(s)&&!/==/.test(s)){
+  const e=strip(s,['حل المعادلات','حل المعادلة','حل','جد قيمة','جد','solve','find']);
+  const eqs=e.split(/[,;\n]|\s+و\s+/).map(x=>x.trim()).filter(Boolean);
+  if(eqs.length>1){const r=nerdamer.solveEquations(eqs),out=r.map(([k,v])=>`${k} = ${tex(String(v))}`).join(',\\quad ');
+   return {kind:'منظومة معادلات',steps:[step('نحل المعادلات سوية (بالتعويض أو الحذف):',eqs.map(tex).join('\\\\')),step('الحل:',out)],ans:r.map(([k,v])=>k+'='+v).join(', ')}}
+  const v=VAR(e),[L,R]=e.split('='),ex=`(${L})-(${R})`,st=[step('نرتّب المعادلة بحيث يكون الطرف الأيمن صفر:',`${tex(nerdamer(`expand(${ex})`).toString())} = 0`)];
+  let deg2=0;try{deg2=+nerdamer.deg(nerdamer(`expand(${ex})`),v).toString()}catch(x){}
+  if(deg2===2){const c=nerdamer.coeffs(nerdamer(`expand(${ex})`),v).toString().replace(/[\[\]]/g,'').split(',');const [cc,b,a]=c;
+   const D=nerdamer(`(${b})^2-4*(${a})*(${cc})`).toString();
+   st.push(step('معادلة من الدرجة الثانية: a = '+a+'، b = '+b+'، c = '+cc));
+   st.push(step('المميّز:',`\\Delta = b^2-4ac = ${tex(D)}`));
+   st.push(step('القانون العام:',`${v} = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}`));}
+  const r=nerdamer.solve(ex,v).toString().replace(/[\[\]]/g,'').split(',').filter(Boolean);
+  st.push(step(r.length?'الحل:':'ماكو حل حقيقي.',r.length?r.map(x=>`${v} = ${tex(x)}${dec(x)&&dec(x)!==x?' \\approx '+dec(x):''}`).join(',\\quad '):''));
+  return {kind:'معادلة',steps:st,ans:r.join(', ')};
+ }
+ // ---- calculation (numbers, units like kN, m, MPa)
+ const e=strip(s,['احسب','calculate','compute','=']);
+ try{const v=math.evaluate(e,trig());if(typeof v==='function')throw 0;
+  const out=typeof v==='number'?num(v):math.format(v,{precision:10});
+  return {kind:'حساب'+(deg?' (درجات)':' (راديان)'),steps:[step('',`${tex2(e)} = ${out.replace('×10^','\\times10^{')+(out.includes('×10^')?'}':'')}`)],ans:typeof v==='number'?String(v):out};
+ }catch(x){}
+ const r=nerdamer(`simplify(${e})`).toString();
+ return {kind:'تبسيط',steps:[step('',`${tex(e)} = ${tex(r)}`)],ans:r};
+}
+function tex2(e){try{return math.parse(e).toTex()}catch(x){return e}}
+
+/* ---------- notebook UI ---------- */
+const blank=()=>({pages:[{t:'صفحة 1',cells:[]}]});
+async function loadData(){data=await H.idbDo('ann','readonly',s=>s.get(H.uid+':nb'))||blank();if(!data.pages?.length)data=blank()}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>H.idbDo('ann','readwrite',s=>s.put(data,H.uid+':nb')),300)}
+function cellHTML(c,i){
+ if(c.note)return `<div class="nc note" data-i="${i}"><p dir="auto">${esc(c.q)}</p><button class="del" aria-label="حذف">✕</button></div>`;
+ let body;try{const r=solve(c.q);body=`<div class="kind">${esc(r.kind)}</div><ol class="steps">${r.steps.join('')}</ol>`;c.ans=r.ans}
+ catch(e){body=`<div class="err">${esc(e.message&&/[\u0600-\u06FF]/.test(e.message)?e.message:'ما گدرت أحل هذا. جرّب تكتبه بشكل ثاني، مثلاً: حل x^2-5x+6=0')}</div>`}
+ return `<div class="nc" data-i="${i}"><div class="q" dir="auto">${esc(c.q)}</div>${body}<div class="ca"><button class="use" aria-label="استخدم السؤال">↺ تعديل</button><button class="del" aria-label="حذف">✕</button></div></div>`;
+}
+function draw(){
+ const p=data.pages[page];
+ $('nbPg').innerHTML=data.pages.map((x,i)=>`<option value="${i}"${i===page?' selected':''}>${esc(x.t)}</option>`).join('')+'<option value="new">＋ صفحة أسئلة</option><option value="ink">＋ صفحة كتابة يدوية ✍️</option>';
+ const isInk=!!p.ink;$('nb').classList.toggle('inkmode',isInk);if(isInk)return drawInk();
+ $('nbCells').innerHTML=p.cells.length?p.cells.map(cellHTML).join(''):`<div class="nbhelp"><b>اكتب سؤالك بالعربي أو الإنكليزي:</b>
+  <ul><li>حل x^2 - 5x + 6 = 0</li><li>حل x + y = 10 , x - y = 2</li><li>اشتق sin(x)*x^2</li><li>تكامل x^2 من 0 الى 2</li><li>غاية sin(x)/x عندما x->0</li><li>حلل x^2 - 9</li><li>sqrt(3^2+4^2) أو 5 kN * 3 m أو 200 MPa to N/mm^2</li></ul>
+  وزر «ملاحظة» يحفظ كتابة عادية بدون حل.</div>`;
+ const sc=$('nbCells');sc.scrollTop=sc.scrollHeight;
+}
+function add(note){
+ const q=$('nbIn').value.trim();if(!q)return;
+ data.pages[page].cells.push(note?{q,note:1}:{q});$('nbIn').value='';draw();save();
+ const last=data.pages[page].cells.at(-1);if(!note&&last.ans!==undefined)ans=last.ans;
+}
+const KEYS=[['sin(','sin'],['cos(','cos'],['tan(','tan'],['asin(','sin⁻¹'],['acos(','cos⁻¹'],['atan(','tan⁻¹'],
+ ['sqrt(','√'],['^2','x²'],['^','xʸ'],['ln(','ln'],['log10(','log'],['exp(','eˣ'],
+ ['pi','π'],['e','e'],['(','('],[')',')'],['abs(','|x|'],['!','n!'],
+ ['7'],['8'],['9'],['/','÷'],['x'],['y'],
+ ['4'],['5'],['6'],['*','×'],['='],['->','→'],
+ ['1'],['2'],['3'],['-','−'],[' kN','kN'],[' m','m'],
+ ['0'],['.'],['ans','Ans'],['+'],[' MPa','MPa'],[' to ','to']];
+function ui(){
+ if($('nb'))return;
+ const d=document.createElement('div');d.className='nbv hide';d.id='nb';d.setAttribute('role','dialog');d.setAttribute('aria-label','النوت بوك');
+ d.innerHTML=`<div class="vbar"><button id="nbX" aria-label="رجوع">→</button><div class="t">النوت بوك والحاسبة</div><select id="nbPg" aria-label="الصفحة"></select><button id="nbRen" aria-label="تسمية الصفحة">✎</button></div>
+ <div class="nbcells" id="nbCells"></div>
+ <div class="nbin"><div class="modes"><button id="nbDeg">DEG</button><button id="nbEng">NORM</button><button id="nbKb">⌨︎ الحاسبة</button><button id="nbNote">ملاحظة</button><button id="nbClr">مسح</button></div>
+ <div class="row"><textarea id="nbIn" rows="2" dir="auto" placeholder="اكتب السؤال… مثلاً: حل x^2-5x+6=0" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn" id="nbGo">حل</button></div>
+ <div class="keys hide" id="nbKeys">${KEYS.map(([v,l])=>`<button data-v="${esc(v)}">${esc(l||v)}</button>`).join('')}<button data-v="⌫" class="bk">⌫</button></div></div>`;
+ document.body.append(d);
+ $('nbX').onclick=()=>{d.classList.add('hide');document.body.style.overflow=''};
+ $('nbGo').onclick=()=>add(false);$('nbNote').onclick=()=>add(true);$('nbClr').onclick=()=>{$('nbIn').value='';$('nbIn').focus()};
+ $('nbIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();add(false)}});
+ $('nbKb').onclick=()=>{$('nbKeys').classList.toggle('hide');$('nbKb').setAttribute('aria-pressed',!$('nbKeys').classList.contains('hide'))};
+ $('nbDeg').onclick=()=>{deg=!deg;$('nbDeg').textContent=deg?'DEG':'RAD';draw()};
+ $('nbEng').onclick=()=>{eng=!eng;$('nbEng').textContent=eng?'ENG':'NORM';draw()};
+ $('nbKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=$('nbIn'),v=b.dataset.v,a=t.selectionStart??t.value.length,z=t.selectionEnd??a;
+  if(v==='⌫'){const p=a===z?Math.max(0,a-1):a;t.value=t.value.slice(0,p)+t.value.slice(z);t.setSelectionRange(p,p);return}
+  t.value=t.value.slice(0,a)+v+t.value.slice(z);t.setSelectionRange(a+v.length,a+v.length)});
+ $('nbKeys').addEventListener('mousedown',e=>e.preventDefault());
+ $('nbPg').onchange=e=>{const v=e.target.value;
+  if(v==='new'||v==='ink'){data.pages.push(v==='ink'?{t:'كتابة '+(data.pages.length+1),cells:[],ink:[[]]}:{t:'صفحة '+(data.pages.length+1),cells:[]});page=data.pages.length-1;save()}else page=+v;draw()};
+ $('nbRen').onclick=()=>{const t=$('nbIn').value.trim();if(!t){H.toast('اكتب الاسم الجديد بمربع الكتابة وبعدين اضغط ✎');return}data.pages[page].t=t.slice(0,40);$('nbIn').value='';draw();save()};
+ $('nbCells').addEventListener('click',e=>{const c=e.target.closest('.nc');if(!c)return;const i=+c.dataset.i,cells=data.pages[page].cells;
+  if(e.target.closest('.del')){const b=e.target.closest('.del');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}cells.splice(i,1);draw();save()}
+  else if(e.target.closest('.use')){$('nbIn').value=cells[i].q;$('nbIn').focus()}});
+}
+
+/* ---------- handwriting pages (Apple Pencil / stylus) with palm rejection ---------- */
+let itool={t:'pen',c:'#0f172a'},palm=true,penSeen=false,ihist=[],live=null;
+function drawInk(){
+ const p=data.pages[page],box=$('nbCells');
+ box.innerHTML=`<div class="itools"><button data-t="pen" data-c="#0f172a"><i class="sw" style="background:#0f172a"></i></button><button data-t="pen" data-c="#1d4ed8"><i class="sw" style="background:#1d4ed8"></i></button><button data-t="pen" data-c="#dc2626"><i class="sw" style="background:#dc2626"></i></button><button data-t="hl"><i class="sw" style="background:#facc15;border-radius:4px"></i></button><button data-t="erase" aria-label="ممحاة">⌫</button><button id="iUndo" aria-label="تراجع">↶</button><button id="iPalm" aria-pressed="${palm}">✋ راحة اليد</button><button id="iAdd">＋ ورقة</button></div>`+
+  p.ink.map((_,i)=>`<canvas class="isheet${palm?' palm':''}" data-s="${i}"></canvas>`).join('');
+ pick();
+ for(const c of box.querySelectorAll('.isheet')){const w=c.clientWidth,dpr=Math.min(devicePixelRatio||1,2.5);c.width=w*dpr;c.height=w*1.414*dpr;c.style.height=w*1.414+'px';paintS(+c.dataset.s)}
+}
+function pick(){for(const b of document.querySelectorAll('.itools [data-t]'))b.setAttribute('aria-pressed',b.dataset.t===itool.t&&(!b.dataset.c||b.dataset.c===itool.c))}
+function paintS(i){
+ const c=document.querySelector(`.isheet[data-s="${i}"]`);if(!c)return;const x=c.getContext('2d'),k=c.width;x.clearRect(0,0,c.width,c.height);
+ for(const s of data.pages[page].ink[i]||[]){x.save();x.strokeStyle=s.c;x.lineCap=x.lineJoin='round';
+  if(s.t==='hl'){x.globalAlpha=.35;x.globalCompositeOperation='multiply';x.lineCap='butt'}
+  for(let j=1;j<s.p.length;j++){const [a,b,pa=.5]=s.p[j-1],[c2,d,pb=.5]=s.p[j];x.lineWidth=s.w*k*(s.t==='hl'?1:.55+(pa+pb)/2);x.beginPath();x.moveTo(a*k,b*k);x.lineTo(c2*k,d*k);x.stroke()}
+  if(s.p.length===1){x.fillStyle=s.c;x.beginPath();x.arc(s.p[0][0]*k,s.p[0][1]*k,s.w*k/2,0,7);x.fill()}
+  x.restore()}
+}
+const ipt=(e,c)=>{const r=c.getBoundingClientRect();return [+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.width).toFixed(4),+(e.pressure||.5).toFixed(2)]};
+function ierase(i,[a,b]){const L=data.pages[page].ink[i],hit=L.filter(s=>s.p.some(([x,y])=>Math.hypot(x-a,y-b)<.02));if(hit.length){data.pages[page].ink[i]=L.filter(s=>!hit.includes(s));ihist.push({i,del:hit});paintS(i);save()}}
+document.addEventListener('pointerdown',e=>{
+ const c=e.target.closest?.('.isheet');if(!c)return;
+ if(e.pointerType==='pen'&&!penSeen){penSeen=true}
+ if(palm&&e.pointerType==='touch'&&penSeen)return; // palm or finger: ignore, let it scroll
+ e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(_){};const i=+c.dataset.s,q=ipt(e,c);
+ if(itool.t==='erase'){live={i,erase:true,id:e.pointerId};ierase(i,q);return}
+ const s={t:itool.t,c:itool.t==='hl'?'#facc15':itool.c,w:itool.t==='hl'?.025:.0032,p:[q]};data.pages[page].ink[i].push(s);live={i,s,c,id:e.pointerId};paintS(i);
+},{passive:false});
+document.addEventListener('pointermove',e=>{if(!live||e.pointerId!==live.id)return;const c=document.querySelector(`.isheet[data-s="${live.i}"]`);
+ const ce=e.getCoalescedEvents?.();for(const ev of (ce&&ce.length?ce:[e])){const q=ipt(ev,c);if(live.erase){ierase(live.i,q);continue}const l=live.s.p.at(-1);if(Math.hypot(q[0]-l[0],q[1]-l[1])>.0015)live.s.p.push(q)}
+ if(!live.erase)paintS(live.i)});
+const iend=e=>{if(!live||e.pointerId!==live.id)return;if(!live.erase){ihist.push({i:live.i,add:live.s});save()}live=null};
+document.addEventListener('pointerup',iend);document.addEventListener('pointercancel',iend);
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('.itools button');if(!b)return;const p=data.pages[page];
+ if(b.dataset.t){itool={t:b.dataset.t,c:b.dataset.c||itool.c};pick();return}
+ if(b.id==='iUndo'){const h=ihist.pop();if(!h)return;if(h.add)p.ink[h.i]=p.ink[h.i].filter(s=>s!==h.add);else p.ink[h.i].push(...h.del);paintS(h.i);save();return}
+ if(b.id==='iPalm'){palm=!palm;drawInk();H.toast(palm?'راحة اليد شغّالة: القلم يكتب، والإصبع يمرّر':'الإصبع هم يكتب هسه');return}
+ if(b.id==='iAdd'){p.ink.push([]);drawInk();save();const sc=$('nbCells');sc.scrollTop=sc.scrollHeight}
+});
+window.openNB=async function(){
+ ui();$('nb').classList.remove('hide');document.body.style.overflow='hidden';
+ $('nbCells').innerHTML='<p class="load">جاري التحميل…</p>';
+ try{await ready();await loadData();page=Math.min(page,data.pages.length-1);draw()}catch(e){$('nbCells').innerHTML='<p class="load">ما گدرت أحمّل الحاسبة. افتحها مرة وحدة وأنت متصل بالنت.</p>'}
+};
+})();
