@@ -1,0 +1,16 @@
+// E-UOM service worker: app shell cached on install; lecture PDFs/thumbs cached when opened or by "save all".
+const SHELL='eom-shell-v2', FILES='eom-files-v2';
+const CORE=['./','index.html','users.json','data.bin','lib/pdf.min.js','lib/pdf.worker.min.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>![SHELL,FILES].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{
+  const req=e.request; if(req.method!=='GET')return;
+  const url=new URL(req.url);
+  // encrypted lecture files never change once published: cache first
+  if(url.origin===location.origin&&/\/d\/[0-9a-f]+\.bin$/.test(url.pathname)){
+    e.respondWith(caches.open(FILES).then(c=>c.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(r=>{if(r.ok)c.put(req,r.clone());return r}))));return;
+  }
+  // page, list, fonts: network first so new lectures appear, cache when offline
+  e.respondWith(fetch(req).then(r=>{if(r.ok||r.type==='opaque'){const cp=r.clone();caches.open(SHELL).then(c=>c.put(req,cp))}return r})
+    .catch(()=>caches.match(req,{ignoreSearch:true}).then(hit=>hit||(req.mode==='navigate'?caches.match('index.html'):Response.error()))));
+});

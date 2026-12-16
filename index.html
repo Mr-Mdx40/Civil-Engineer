@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13254d"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="E-UOM">
+<title>E-UOM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0b1020);--card:light-dark(#fff,#151b2e);--ink:light-dark(#0f172a,#e8ecf6);--mute:light-dark(#5b6478,#9aa3b8);--line:light-dark(#e3e7f0,#252d45);--navy:#13254d;--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cairo,"IBM Plex Sans Arabic",sans-serif;line-height:1.15;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hide{display:none!important}
+header{background:var(--navy);color:#fff;padding:22px 16px 18px;padding-top:max(22px,env(safe-area-inset-top))}
+.wrap{max-width:1100px;margin:0 auto}
+header .top{display:flex;gap:12px;align-items:center}
+header h1{font-size:clamp(30px,8vw,44px);font-weight:800}
+header p{margin:4px 0 0;color:#c9d4f0;font-size:14px}
+.stats{display:flex;gap:18px;margin-top:14px;font-size:14px;color:#c9d4f0}
+.stats b{display:block;color:#fff;font:800 26px Cairo,sans-serif}
+.search{margin-top:16px;display:flex;background:#fff1;border:1px solid #fff3;border-radius:14px;padding:0 12px;align-items:center;gap:8px}
+.all{margin-top:12px;width:100%;height:46px;border-radius:12px;background:var(--gold);color:#1b1300;font-weight:700}
+.search input{flex:1;background:none;border:0;outline:0;height:46px;color:#fff}
+.search input::placeholder{color:#b8c3e3}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 16px;position:sticky;top:0;z-index:5;background:var(--bg);scrollbar-width:none}
+.chips button{flex:none;height:40px;padding:0 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--c,var(--navy));border-color:var(--c,var(--navy));color:#fff}
+.resume{margin:4px 16px 0;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;width:calc(100% - 32px);text-align:start}
+.resume .dot{width:10px;height:44px;border-radius:5px;background:var(--c)}
+.resume small{color:var(--mute);display:block;font-size:13px}
+main{padding:0 0 110px}
+section{margin-top:18px}
+.band{background:var(--c);color:#fff;padding:14px 16px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.band h2{font-size:24px;font-weight:800}
+.band span{opacity:.85;font-size:14px}
+.band em{margin-inline-start:auto;font-style:normal;background:#fff3;border-radius:99px;padding:2px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;padding:12px 16px 0}
+.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;text-align:start;width:100%}
+.thumb{aspect-ratio:210/297;border-radius:8px;background:var(--c);display:grid;place-items:center;color:#fff;font:800 30px Cairo,sans-serif;overflow:hidden;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.info{display:flex;flex-direction:column;gap:2px}
+.num{color:var(--c);font-weight:700;font-size:14px}
+.info h3{font-size:18px;font-weight:700}
+.en{color:var(--mute);font-size:13px;direction:ltr;text-align:right}
+.meta{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);padding-top:6px}
+.meta i{font-style:normal;background:light-dark(#eef1f7,#1e2640);border-radius:6px;padding:1px 7px}
+.meta .ok{background:#dcfce7;color:#166534}
+.empty{margin:12px 16px 0;padding:14px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);font-size:14px}
+.note{text-align:center;color:var(--mute);font-size:14px;padding:30px 16px}
+.fab{position:fixed;inset-inline-start:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:8;background:var(--gold);color:#1b1300;font-weight:700;height:54px;padding:0 22px;border-radius:99px;box-shadow:0 8px 24px #0004;display:flex;align-items:center;gap:8px}
+.sheet,.viewer{position:fixed;inset:0;z-index:20;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.panel h2{font-size:22px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.panel input,.panel select{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+.panel input[type=file]{padding:10px;height:auto}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}
+.acts{display:flex;gap:10px;margin-top:18px}
+.btn{height:48px;border-radius:12px;padding:0 18px;font-weight:700;background:var(--navy);color:#fff;flex:1}
+.btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line);flex:none}
+.btn.red{background:#b91c1c}
+.btn:disabled{opacity:.5}
+.msg{margin-top:10px;font-size:14px;color:var(--mute);min-height:1.4em}
+.viewer{background:#2a2f3a;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.vbar{background:var(--c,var(--navy));color:#fff;display:flex;align-items:center;gap:4px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top))}
+.vbar button{color:#fff;min-width:44px;height:44px;border-radius:10px;font-size:20px;display:grid;place-items:center}
+.vbar button:active{background:#fff2}
+.vbar .t{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.vbar .pg{font-size:13px;opacity:.85;white-space:nowrap}
+.pages{flex:1;overflow:auto;padding:10px 0 40px;-webkit-overflow-scrolling:touch}
+.pages canvas{display:block;margin:0 auto 10px;background:#fff;box-shadow:0 2px 10px #0006}
+.load{color:#dfe5f2;text-align:center;padding:40px 16px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:14px;max-width:90vw}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .12s}.card:active{transform:scale(.98)}}
+.login{position:fixed;inset:0;z-index:50;background:var(--navy);color:#fff;display:grid;place-items:center;padding:24px}
+.login form{width:100%;max-width:360px}
+.login h1{font-size:48px;text-align:center}
+.login p{text-align:center;color:#c9d4f0;margin:6px 0 22px;font-size:14px}
+.login label{color:#dfe6f7}
+.login input{width:100%;height:50px;border-radius:12px;border:1px solid #fff3;background:#fff1;color:#fff;padding:0 14px}
+.login .btn{width:100%;margin-top:20px;background:var(--gold);color:#1b1300}
+.login .err{color:#fecaca;min-height:1.5em;margin-top:10px;text-align:center;font-size:14px}
+.out{margin-inline-start:auto;align-self:flex-start;color:#c9d4f0;border:1px solid #fff3;border-radius:10px;height:40px;padding:0 12px;font-size:14px}
+.pages,.thumb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.thumb img{pointer-events:none}
+.pw{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 2px 10px #0006}
+.pw canvas{display:block;position:absolute;inset:0;width:100%;height:100%;box-shadow:none;margin:0}
+.pw .ink{pointer-events:none;background:transparent}
+.drawing .pw .ink{pointer-events:auto;touch-action:none;cursor:crosshair}
+.tools{display:none;gap:6px;align-items:center;background:#1c2230;padding:6px 8px;overflow-x:auto}
+.drawing-on .tools{display:flex}
+.tools button{flex:none;min-width:44px;height:44px;border-radius:10px;color:#fff;font-size:18px;display:grid;place-items:center;border:2px solid transparent}
+.tools button[aria-pressed=true]{border-color:var(--gold);background:#fff1}
+.tools .sw{width:26px;height:26px;border-radius:50%;display:block}
+.tools small{color:#9aa3b8;font-size:12px;white-space:nowrap;margin-inline-start:auto}
+.vbar #vPen[aria-pressed=true]{background:#fff3}
+.tbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);padding:10px;display:flex;gap:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.tbar input{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg)}
+.tbar .btn{flex:none}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+ <form id="lf" autocomplete="on">
+  <h1><bdi>E-UOM</bdi></h1><p>ملازم المرحلة الأولى · سجّل دخولك</p>
+  <label for="lu">اسم المستخدم</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+  <label for="lp">كلمة السر</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" required>
+  <button class="btn" id="lb" type="submit">دخول</button>
+  <div class="err" id="le" role="alert"></div>
+ </form>
+</div>
+<header><div class="wrap">
+  <div class="top"><div><h1><bdi>E-UOM</bdi></h1><p>قسم هندسة تقنيات البناء والإنشاءات · المرحلة الأولى · مسائي · <bdi>2026–2027</bdi></p></div><button class="out" id="out">خروج</button></div>
+  <div class="stats"><div><b id="sN">–</b>محاضرة</div><div><b id="sS">–</b>مادة</div></div>
+  <div class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="ابحث عن محاضرة… (مثلاً: الغايات، Forces)" aria-label="بحث"></div>
+</div></header>
+<nav class="chips" id="chips" aria-label="المواد"></nav>
+<button class="resume hide" id="resume"></button>
+<main id="list"><p class="note" id="status"></p></main>
+
+<div class="viewer hide" id="viewer" role="dialog" aria-modal="true" aria-label="قارئ المحاضرة">
+ <div class="vbar">
+  <button id="vX" aria-label="رجوع">→</button>
+  <div class="t" id="vT"></div><span class="pg" id="vP" dir="ltr"></span>
+  <button id="vOut" aria-label="تصغير">−</button><button id="vIn" aria-label="تكبير">＋</button>
+  <button id="vPen" aria-pressed="false" aria-label="قلم">✎</button>
+ </div>
+ <div class="tools" id="tools">
+  <button data-t="pen" data-c="#111827" aria-label="قلم أسود"><i class="sw" style="background:#111827"></i></button>
+  <button data-t="pen" data-c="#1d4ed8" aria-label="قلم أزرق"><i class="sw" style="background:#1d4ed8"></i></button>
+  <button data-t="pen" data-c="#dc2626" aria-label="قلم أحمر"><i class="sw" style="background:#dc2626"></i></button>
+  <button data-t="hl" data-c="#facc15" aria-label="هايلايتر"><i class="sw" style="background:#facc15;border-radius:4px"></i></button>
+  <button data-t="text" aria-label="كتابة">T</button>
+  <button data-t="erase" aria-label="ممحاة">⌫</button>
+  <button id="undo" aria-label="تراجع">↶</button>
+  <small id="saved">ينحفظ تلقائياً</small>
+ </div>
+ <div class="pages" id="pages"></div>
+</div>
+<div class="tbar hide" id="tbar"><input id="tIn" placeholder="اكتب ملاحظتك…"><button class="btn" id="tGo">إضافة</button><button class="btn alt" id="tX">إلغاء</button></div>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf.worker.min.js"></script>
+<script>
+{
+const S={
+ math:{ar:'الرياضيات',en:'Mathematics',c:'#1d4ed8'},
+ physics:{ar:'الفيزياء الهندسية',en:'Engineering Physics',c:'#0f766e'},
+ mechanics:{ar:'الميكانيك الهندسي',en:'Engineering Mechanics',c:'#c2410c'},
+ drawing:{ar:'الرسم الهندسي',en:'Engineering Drawing',c:'#b91c1c'},
+ english:{ar:'المهارات الإنكليزية',en:'Advanced English Skills',c:'#9f1239'},
+ rights:{ar:'الحقوق والديمقراطية',en:'Rights & Democracy',c:'#4d7c0f'}};
+const ORD=['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة','الثانية عشرة','الثالثة عشرة','الرابعة عشرة','الخامسة عشرة'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ordinal=n=>'المحاضرة '+(ORD[n]||n);
+const mb=b=>b?(b/1048576).toFixed(1)+' MB':'';
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2800)};
+let L=[],filter=store('mz-filter')||'all',PK=null,UID='',thumbs={};
+const CN='eom-files-v2';
+
+/* ---------- device storage (IndexedDB): the login key and the notes ---------- */
+let idb=null;
+const idbOpen=()=>new Promise(r=>{try{const q=indexedDB.open('eom',1);q.onupgradeneeded=()=>{q.result.createObjectStore('k');q.result.createObjectStore('ann')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const idbDo=(st,mode,fn)=>new Promise(r=>{if(!idb)return r(null);try{const q=fn(idb.transaction(st,mode).objectStore(st));q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+
+/* ---------- encryption ---------- */
+const sub=crypto.subtle,ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),te=new TextEncoder();
+const hex=async s=>[...new Uint8Array(await sub.digest('SHA-256',te.encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function fetchC(f,fresh){ // network first for small lists, cache for files
+ const c=await caches.open(CN).catch(()=>null);
+ if(!fresh&&c){const h=await c.match(f);if(h)return h}
+ try{const r=await fetch(f,{cache:'no-cache'});if(r.ok){c&&c.put(f,r.clone());return r}}catch(e){}
+ const h=c&&await c.match(f);if(h)return h;throw new Error('offline')
+}
+async function login(u,p){
+ u=u.toLowerCase().trim();
+ const users=await (await fetchC('users.json',true)).json(),id=await hex('eom-user:'+u),e=users.find(x=>x.id===id);
+ if(!e)throw new Error('bad');
+ const base=await sub.importKey('raw',te.encode(u+'\n'+p),'PBKDF2',false,['deriveKey']);
+ const kek=await sub.deriveKey({name:'PBKDF2',salt:ub(e.salt),iterations:e.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ let raw;try{raw=await sub.decrypt({name:'AES-GCM',iv:ub(e.iv)},kek,ub(e.priv))}catch(x){throw new Error('bad')}
+ PK=await sub.importKey('pkcs8',raw,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);UID=id;
+ await idbDo('k','readwrite',s=>s.put({PK,UID},'me'));
+}
+async function unseal(buf){
+ const dv=new DataView(buf),n=dv.getUint16(0),wk=buf.slice(2,2+n),iv=buf.slice(2+n,14+n),ct=buf.slice(14+n);
+ const k=await sub.importKey('raw',await sub.decrypt({name:'RSA-OAEP'},PK,wk),'AES-GCM',false,['decrypt']);
+ return sub.decrypt({name:'AES-GCM',iv:new Uint8Array(iv)},k,ct);
+}
+const getFile=async f=>unseal(await (await fetchC(f)).arrayBuffer());
+async function logout(msg){
+ await idbDo('k','readwrite',s=>s.delete('me'));PK=null;UID='';L=[];
+ for(const u of Object.values(thumbs))URL.revokeObjectURL(u);thumbs={};
+ $('list').innerHTML='';closeV();$('login').classList.remove('hide');$('le').textContent=msg||'';$('lp').value='';
+}
+$('out').addEventListener('click',()=>logout());
+$('lf').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('lb');b.disabled=true;$('le').textContent='جاري التحقق…';
+ try{await login($('lu').value,$('lp').value);$('le').textContent='';await start()}
+ catch(x){$('le').textContent=x.message==='offline'?'لازم نت أول مرة تسجّل دخول.':'اسم المستخدم أو كلمة السر غلط.'}
+ b.disabled=false;
+});
+
+/* ---------- list ---------- */
+function chips(){
+ const subs=Object.keys(S).filter(k=>L.some(x=>x.subject===k));
+ $('chips').innerHTML=[['all','الكل','#13254d'],...subs.map(k=>[k,S[k].ar,S[k].c])].map(([k,t,c])=>`<button data-k="${k}" style="--c:${c}" aria-pressed="${filter===k}">${esc(t)}</button>`).join('');
+}
+function render(){
+ $('sN').textContent=L.length;$('sS').textContent=new Set(L.map(x=>x.subject)).size;chips();
+ const q=$('q').value.trim().toLowerCase();let html='';
+ for(const k of Object.keys(S).filter(k=>filter==='all'||filter===k)){
+  const s=S[k],items=L.filter(x=>x.subject===k&&(!q||(x.titleAr+' '+x.titleEn+' '+s.ar+' '+s.en+' '+x.num).toLowerCase().includes(q))).sort((a,b)=>a.num-b.num);
+  if(q&&!items.length)continue;
+  html+=`<section style="--c:${s.c}"><div class="band"><h2>${esc(s.ar)}</h2><span dir="ltr">${esc(s.en)}</span><em>${items.length} محاضرة</em></div>`;
+  html+=items.length?`<div class="grid">${items.map(x=>`<button class="card" data-id="${esc(x.id)}">
+   <div class="thumb" data-th="${esc(x.id)}">${thumbs[x.id]?`<img alt="" src="${thumbs[x.id]}">`:esc(x.num)}</div>
+   <div class="info"><span class="num">${esc(ordinal(x.num))}</span><h3>${esc(x.titleAr)}</h3>${x.titleEn?`<span class="en">${esc(x.titleEn)}</span>`:''}
+   <div class="meta">${x.pages?`<i>${esc(x.pages)} صفحات</i>`:''}</div></div></button>`).join('')}</div>`
+   :`<p class="empty">ما تنزلت محاضرات لهذي المادة بعد.</p>`;
+  html+='</section>';
+ }
+ $('list').innerHTML=html||'<p class="note">ماكو نتائج للبحث.</p>';
+ const last=store('mz-last'),lx=last&&L.find(x=>x.id===last.id);
+ $('resume').classList.toggle('hide',!lx);
+ if(lx){$('resume').style.setProperty('--c',S[lx.subject]?.c||'#13254d');$('resume').innerHTML=`<span class="dot"></span><span><small>كمّل القراءة · صفحة ${esc(last.page||1)}</small><b>${esc(lx.titleAr)}</b></span>`;$('resume').dataset.id=lx.id;$('resume').dataset.page=last.page||1}
+}
+async function loadThumbs(){
+ for(const x of L){if(thumbs[x.id]||!x.thumb)continue;
+  try{thumbs[x.id]=URL.createObjectURL(new Blob([await getFile(x.thumb)],{type:'image/jpeg'}));
+   const el=document.querySelector(`[data-th="${CSS.escape(x.id)}"]`);if(el){const i=new Image();i.alt='';i.src=thumbs[x.id];el.replaceChildren(i)}}catch(e){}}
+}
+async function cacheAll(){ // silent: keeps every lecture on the phone for offline use
+ try{const c=await caches.open(CN);for(const x of L)for(const f of [x.file,x.thumb]){if(!f||await c.match(f))continue;const r=await fetch(f);if(r.ok)await c.put(f,r)}}catch(e){}
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.k;store('mz-filter',filter);render();scrollTo({top:$('chips').offsetTop})});
+$('q').addEventListener('input',render);
+$('list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openL(c.dataset.id)});
+$('resume').addEventListener('click',()=>openL($('resume').dataset.id,+$('resume').dataset.page));
+
+/* ---------- viewer ---------- */
+let cur=null,doc=null,zoom=1,obs=null,lastPage=1,ann={},hist=[],tool={t:'pen',c:'#1d4ed8'},drawing=false;
+async function openL(id,page){
+ cur=L.find(x=>x.id===id);if(!cur)return;
+ const v=$('viewer');v.style.setProperty('--c',S[cur.subject]?.c);v.classList.remove('hide');document.body.style.overflow='hidden';
+ $('vT').textContent=cur.titleAr;$('vP').textContent='';setDraw(false);
+ $('pages').innerHTML='<p class="load">جاري فتح المحاضرة…</p>';
+ try{
+  pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+  const [buf,a]=await Promise.all([getFile(cur.file),idbDo('ann','readonly',s=>s.get(UID+':'+cur.id))]);
+  ann=a||{};hist=[];
+  doc=await pdfjsLib.getDocument({data:new Uint8Array(buf),disableFontFace:true}).promise;
+  lastPage=page||1;$('vP').textContent=lastPage+' / '+doc.numPages;store('mz-last',{id:cur.id,page:lastPage});
+  await layout();
+  if(page>1)$('pages').children[page-1]?.scrollIntoView();
+ }catch(e){$('pages').innerHTML='<p class="load">ما گدرت أفتح المحاضرة. إذا أول مرة تفتحها، تأكد من النت.</p>'}
+}
+let W=0;
+async function layout(){
+ const box=$('pages');box.innerHTML='';obs?.disconnect();
+ W=Math.min(box.clientWidth-16,900)*zoom;const dpr=Math.min(devicePixelRatio||1,2.5);
+ const p1=await doc.getPage(1),vp1=p1.getViewport({scale:1}),sc=W/vp1.width;
+ for(let i=1;i<=doc.numPages;i++){const d=document.createElement('div');d.className='pw';d.dataset.p=i;d.style.width=W+'px';d.style.height=(vp1.height*sc)+'px';
+  d.innerHTML='<canvas class="pdf"></canvas><canvas class="ink"></canvas>';box.append(d)}
+ obs=new IntersectionObserver(es=>{for(const en of es){if(!en.isIntersecting)continue;const d=en.target,i=+d.dataset.p;
+   if(d.dataset.done)continue;d.dataset.done=1;
+   doc.getPage(i).then(pg=>{const vp=pg.getViewport({scale:sc*dpr}),c=d.firstChild;c.width=vp.width;c.height=vp.height;d.style.height=(vp.height/dpr)+'px';
+    const ink=d.lastChild;ink.width=vp.width;ink.height=vp.height;pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(()=>paint(i))});
+ }},{root:box,rootMargin:'600px 0px'});
+ for(const c of box.children)obs.observe(c);
+}
+function closeV(){$('viewer').classList.add('hide');document.body.style.overflow='';obs?.disconnect();doc?.destroy();doc=null;zoom=1;setDraw(false);$('tbar').classList.add('hide');if(L.length)render()}
+$('vX').addEventListener('click',closeV);
+$('pages').addEventListener('scroll',()=>{if(!doc)return;const box=$('pages'),c=box.firstElementChild;if(!c)return;
+ const i=Math.min(doc.numPages,Math.floor((box.scrollTop+box.clientHeight/3)/(c.offsetHeight+10))+1);
+ if(i!==lastPage){lastPage=i;$('vP').textContent=i+' / '+doc.numPages;store('mz-last',{id:cur.id,page:i})}},{passive:true});
+const rezoom=async f=>{if(!doc)return;const keep=lastPage;zoom=Math.max(.6,Math.min(3,zoom*f));await layout();$('pages').children[keep-1]?.scrollIntoView()};
+$('vIn').addEventListener('click',()=>rezoom(1.25));$('vOut').addEventListener('click',()=>rezoom(.8));
+$('viewer').addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- pen, highlighter, text, eraser (saved on this device, per user and lecture) ---------- */
+function setDraw(on){drawing=on;$('pages').classList.toggle('drawing',on);$('viewer').classList.toggle('drawing-on',on);$('vPen').setAttribute('aria-pressed',on);pickTool()}
+function pickTool(){for(const b of $('tools').querySelectorAll('[data-t]'))b.setAttribute('aria-pressed',b.dataset.t===tool.t&&(!b.dataset.c||b.dataset.c===tool.c))}
+$('vPen').addEventListener('click',()=>setDraw(!drawing));
+$('tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tool={t:b.dataset.t,c:b.dataset.c||tool.c};pickTool()});
+function paint(p){
+ const d=$('pages').children[p-1];if(!d||!d.dataset.done)return;const c=d.lastChild,x=c.getContext('2d'),k=c.width;
+ x.clearRect(0,0,c.width,c.height);
+ for(const s of ann[p]||[]){
+  x.save();x.strokeStyle=x.fillStyle=s.c;
+  if(s.t==='text'){x.font=`600 ${s.s*k}px "IBM Plex Sans Arabic",sans-serif`;x.direction='rtl';x.textAlign='right';x.textBaseline='middle';x.fillText(s.v,s.p[0][0]*k,s.p[0][1]*k)}
+  else{x.lineCap=x.lineJoin='round';x.lineWidth=s.w*k;if(s.t==='hl'){x.globalAlpha=.35;x.globalCompositeOperation='multiply';x.lineCap='butt'}
+   x.beginPath();s.p.forEach(([a,b],i)=>i?x.lineTo(a*k,b*k):x.moveTo(a*k,b*k));if(s.p.length===1)x.lineTo(s.p[0][0]*k+.1,s.p[0][1]*k);x.stroke()}
+  x.restore();
+ }
+}
+let saveT=0;
+function save(){clearTimeout(saveT);$('saved').textContent='…';saveT=setTimeout(async()=>{await idbDo('ann','readwrite',s=>s.put(ann,UID+':'+cur.id));$('saved').textContent='انحفظ ✓'},400)}
+const pt=(e,c)=>{const r=c.getBoundingClientRect();return [+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.width).toFixed(4)]};
+let live=null,pendingText=null;
+function eraseAt(p,[a,b]){const list=ann[p]||[],r=.025;const hit=list.filter(s=>s.p.some(([x,y])=>Math.hypot(x-a,y-b)<r));
+ if(hit.length){ann[p]=list.filter(s=>!hit.includes(s));hist.push({p,del:hit});paint(p);save()}}
+$('pages').addEventListener('pointerdown',e=>{
+ const c=e.target.closest('.ink');if(!drawing||!c)return;e.preventDefault();
+ const p=+c.parentNode.dataset.p,q=pt(e,c);
+ if(tool.t==='text'){pendingText={p,q};$('tbar').classList.remove('hide');$('tIn').value='';$('tIn').focus();return}
+ c.setPointerCapture(e.pointerId);
+ if(tool.t==='erase'){live={p,erase:true};eraseAt(p,q);return}
+ const s={t:tool.t,c:tool.t==='hl'?'#facc15':tool.c,w:tool.t==='hl'?.022:.0035,p:[q]};
+ (ann[p]=ann[p]||[]).push(s);live={p,s,c};paint(p);
+});
+$('pages').addEventListener('pointermove',e=>{if(!live)return;const c=e.target.closest('.ink')||$('pages').children[live.p-1].lastChild,q=pt(e,c);
+ if(live.erase)return eraseAt(live.p,q);const l=live.s.p.at(-1);if(Math.hypot(q[0]-l[0],q[1]-l[1])>.002){live.s.p.push(q);paint(live.p)}});
+const endStroke=()=>{if(!live)return;if(!live.erase){hist.push({p:live.p,add:live.s});save()}live=null};
+$('pages').addEventListener('pointerup',endStroke);$('pages').addEventListener('pointercancel',endStroke);
+$('tGo').addEventListener('click',()=>{const v=$('tIn').value.trim();if(v&&pendingText){const {p,q}=pendingText,s={t:'text',c:tool.c==='#facc15'?'#111827':tool.c,s:.03,v,p:[q]};(ann[p]=ann[p]||[]).push(s);hist.push({p,add:s});paint(p);save()}pendingText=null;$('tbar').classList.add('hide')});
+$('tIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('tGo').click()});
+$('tX').addEventListener('click',()=>{pendingText=null;$('tbar').classList.add('hide')});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;
+ if(h.add)ann[h.p]=(ann[h.p]||[]).filter(s=>s!==h.add);else ann[h.p]=[...(ann[h.p]||[]),...h.del];paint(h.p);save()});
+
+/* ---------- start ---------- */
+async function start(){
+ $('status').textContent='جاري فتح المحاضرات…';$('login').classList.add('hide');
+ try{
+  const users=await (await fetchC('users.json',true)).json();
+  if(!users.some(x=>x.id===UID))return logout('هذا الحساب انشال. تواصل ويا صاحب التطبيق.');
+  L=JSON.parse(new TextDecoder().decode(await unseal(await (await fetchC('data.bin',true)).arrayBuffer()))).filter(x=>x.file&&S[x.subject]);
+ }catch(e){return logout(e.message==='offline'?'لازم نت حتى تفتح أول مرة.':'سجّل دخول مرة ثانية.')}
+ render();loadThumbs();cacheAll();
+}
+(async()=>{
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ idb=await idbOpen();
+ const me=await idbDo('k','readonly',s=>s.get('me'));
+ if(me?.PK){PK=me.PK;UID=me.UID;start()}else $('login').classList.remove('hide');
+})();
+}
+</script>
+</body>
+</html>
