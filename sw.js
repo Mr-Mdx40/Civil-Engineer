@@ -1,6 +1,6 @@
 // Civil Engineer service worker: app shell cached on install; lecture PDFs/thumbs cached when opened or by "save all".
 // SHELL is stamped by tools/release.mjs on every update; a new value is what makes every device update itself.
-const SHELL='eom-shell-u8', FILES='eom-files-v2';
+const SHELL='eom-shell-20261221223449680', FILES='eom-files-v2';
 const CORE=['./','index.html','updates.json','users.json','data.bin','sched.bin','lib/pdf.min.js','lib/pdf.worker.min.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png','favicon.ico','apple-touch-icon.png','app.js','nb.js','lib/math.js','lib/nerdamer.js','lib/katex.min.js','lib/katex.min.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'no-cache'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>![SHELL,FILES].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -30,7 +30,7 @@ async function checkUpdates(){
   try{await self.navigator.setAppBadge?.(fresh.length)}catch(e){}
   if(self.Notification?.permission==='granted'){ // one notification per update, so launchers that count them show the same number
     const tell=fresh.filter(x=>x.n>(st.told||0)).slice(0,5);
-    for(const x of tell.reverse())await self.registration.showNotification(st.en?'Civil Engineer: new update':'المهندس: تحديث جديد',{body:st.en?x.en:x.ar,tag:'upd-'+x.n,icon:'icon-192.png',lang:st.en?'en':'ar',dir:st.en?'ltr':'rtl'});
+    for(const x of tell.reverse())await self.registration.showNotification((st.en?'Civil Engineer: ':'المهندس: ')+(({lecture:['محاضرة جديدة','new lecture'],schedule:['تحديث الجدول','timetable update']})[x.kind]||['تبليغ جديد','new notice'])[st.en?1:0],{body:st.en?x.en:x.ar,tag:'upd-'+x.n,icon:'icon-192.png',lang:st.en?'en':'ar',dir:st.en?'ltr':'rtl'});
     if(tell.length)await idbK('readwrite',s=>s.put({...st,told:list[0].n},'upd'));
   }
   await self.registration.update().catch(()=>{});
