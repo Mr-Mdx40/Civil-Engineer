@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <style>html.framed{display:none!important}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a3a57"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#06182a"><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico?v=2" sizes="48x48"><link rel="icon" type="image/png" href="icon-192.png?v=2" sizes="192x192"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Civil Engineer">
 <title>Civil Engineer</title>
@@ -31,23 +31,22 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .btn.alt{background:var(--soft);color:var(--ink)}
 .btn:disabled{opacity:.55}
 
-/* the building site drawn along the bottom of the header and the sign-in screen */
-.site{display:block;width:100%;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.site-art{opacity:.42}.site-gold{stroke:var(--gold);stroke-width:2}
-.site-art,.site-gold{stroke-dasharray:1;animation:var(--draw,none)}
-@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+/* live oil-plant background (scene.js) behind the sign-in screen and the home header */
+.scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 /* sign in */
-.login{position:fixed;inset:0;z-index:50;overflow:auto;background:linear-gradient(180deg,var(--navy),var(--teal));color:#fff;display:flex;flex-direction:column;align-items:center}
-.login form{width:100%;max-width:392px;padding:max(76px,calc(var(--top) + 64px)) 24px 28px;margin:auto 0}
+.login{position:fixed;inset:0;z-index:50;background:linear-gradient(180deg,#06182a,var(--navy) 40%,var(--teal));color:#fff}
+.login .fit{position:absolute;inset:0;overflow:auto}
+.login form{width:100%;max-width:392px;padding:max(68px,calc(var(--top) + 52px)) 24px 28px;margin:0 auto}
 .login img{display:block;width:92px;height:92px;border-radius:23%;margin:0 auto 16px;box-shadow:0 10px 28px #0005}
 .login h1{font-size:32px;font-weight:700;text-align:center}
 .login p{text-align:center;color:#d3e4eb;margin:4px 0 22px;font-size:15px}
 .login label{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
 .login input{width:100%;height:52px;border-radius:14px;border:0;background:#fff;color:#0c2a3a;padding:0 16px}
 .login .btn{width:100%;height:52px;margin-top:22px;font-size:17px}
-.login .err{color:#ffd9d3;min-height:1.6em;margin-top:12px;text-align:center;font-size:15px}
-.login .site{flex:none;max-width:620px}
+.login .err{color:#ffd9d3;min-height:1.6em;width:fit-content;margin:10px auto 0;text-align:center;font-size:15px;padding:2px 14px;border-radius:12px}
+.login .err:not(:empty){background:#06182acc}
+@media(max-height:740px){.login form{padding-top:max(44px,calc(var(--top) + 36px))}.login img{width:78px;height:78px;margin-bottom:10px}.login p{margin-bottom:12px}.login .btn{margin-top:18px}}
 .login .lang{position:absolute;top:max(12px,var(--top));inset-inline-end:14px}
 .out,.lang{flex:none;height:44px;padding:0 12px;border-radius:12px;color:#fff;font-size:15px;font-weight:500}
 .out:active,.lang:active{background:#fff2}
@@ -57,16 +56,16 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .bell b{position:absolute;top:2px;inset-inline-end:2px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#d92d20;color:#fff;font-size:13px;font-weight:600;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
 
 /* home */
-header{background:linear-gradient(180deg,var(--navy),var(--teal));color:#fff;padding-top:max(14px,var(--top));overflow:hidden}
+header{position:relative;background:linear-gradient(180deg,#06182a,var(--navy) 40%,var(--teal));color:#fff;padding-top:max(14px,var(--top));overflow:hidden}
 .in-page header{display:none}
-.wrap{max-width:720px;margin:0 auto}
+.wrap{position:relative;max-width:720px;margin:0 auto;padding-bottom:104px}
 header .top{display:flex;align-items:flex-start;padding:0 18px}
 header .top>div{flex:1}
 header h1{font-size:clamp(23px,6.6vw,32px);font-weight:700}
 header p{margin:2px 0 0;color:#d3e4eb;font-size:14px;line-height:1.6}
 header p span{display:block}
+:root[dir=ltr] header h1{font-size:clamp(19px,5.3vw,32px);line-height:44px;white-space:nowrap}header .out,header .lang{padding:0 8px}
 header .lang{margin-inline-end:-2px}header .out{margin-inline-end:-10px}
-header .site{margin-top:2px;margin-bottom:22px}
 main{max-width:720px;margin:0 auto;padding-bottom:calc(32px + var(--bot))}
 .today{position:relative;margin:-24px 14px 0;background:var(--card);border-radius:22px;padding:6px 8px 8px;box-shadow:var(--lift)}
 .th{display:flex;align-items:center;padding:0 10px}.th h2{font-size:18px;font-weight:600}
@@ -216,29 +215,26 @@ main{max-width:720px;margin:0 auto;padding-bottom:calc(32px + var(--bot))}
 .isheet.palm{touch-action:pan-x pan-y}
 
 @media(prefers-reduced-motion:no-preference){
- .login{--draw:draw 1.6s ease-out both}
  .app .ic,.card{transition:transform .15s}.app:active .ic{transform:scale(.92)}.card:active{transform:scale(.98)}
 }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="site" viewBox="0 0 400 84"><path class="site-art" pathLength="1" d="M0 82H400M150 82V60h22v22M150 60l11-8 11 8M158 82V72h6v10M8 58H132M20 58l14-18H106l14 18M34 40l14 18 14-18 14 18 14-18 16 18M48 58V40M76 58V40M20 58V82M120 58V82M14 82h12M114 82h12M200 82V10M208 82V10M200 74l8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8M196 82h16M176 14H288M204 2V10M204 2L280 14M204 2L180 14M178 14v7h10v-7M236 82V34M254 82V34M272 82V34M290 82V34M308 82V46M232 34H290M232 50H308M232 66H308M290 46H308M236 34V26M254 34V28M272 34V26M352 58l-10 24M352 58l10 24M352 58V82M346 58h12M347 46h10v12H347zM357 50h5M349 46v-4h6v4"/><path class="site-gold" pathLength="1" d="M262 14V20M254 27l8-7 8 7M248 27h28"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20zM14.5 6l3.5 3.5"/></symbol><symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol><symbol id="i-erase" viewBox="0 0 24 24"><path d="M8.5 20L3.7 15.2a1.7 1.7 0 0 1 0-2.4l9-9a1.7 1.7 0 0 1 2.4 0l5.2 5.2a1.7 1.7 0 0 1 0 2.4L11.7 20zM8.2 8.3l7.5 7.5M8.5 20H20"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol><symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5.5a1.5 1.5 0 0 1 3 0V14c0 4-2 7-5.5 7-3 0-4.3-1.5-5.7-4L3.900 13.600a1.5 1.5 0 0 1 2.5-1.600L8 14"/></symbol><symbol id="i-bksp" viewBox="0 0 24 24"><path d="M8 5h12v14H8l-5-7zM11 9.5l5 5M16 9.5l-5 5"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20zM14.5 6l3.5 3.5"/></symbol><symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol><symbol id="i-erase" viewBox="0 0 24 24"><path d="M8.5 20L3.7 15.2a1.7 1.7 0 0 1 0-2.4l9-9a1.7 1.7 0 0 1 2.4 0l5.2 5.2a1.7 1.7 0 0 1 0 2.4L11.7 20zM8.2 8.3l7.5 7.5M8.5 20H20"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol><symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5.5a1.5 1.5 0 0 1 3 0V14c0 4-2 7-5.5 7-3 0-4.3-1.5-5.7-4L3.900 13.600a1.5 1.5 0 0 1 2.5-1.600L8 14"/></symbol><symbol id="i-bksp" viewBox="0 0 24 24"><path d="M8 5h12v14H8l-5-7zM11 9.5l5 5M16 9.5l-5 5"/></symbol></defs></svg>
 <div class="login" id="login">
- <form id="lf" autocomplete="on">
+ <div class="fit"><form id="lf" autocomplete="on">
   <img src="icon-192.png?v=2" alt="" width="92" height="92">
   <h1><bdi data-en="Civil Engineer">المهندس</bdi></h1><p data-en="Stage 1 lecture notes">ملازم المرحلة الأولى</p>
   <label for="lu" data-en="Username">اسم المستخدم</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required>
   <label for="lp" data-en="Password">كلمة السر</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" required>
   <button class="btn" id="lb" type="submit" data-en="Sign in">دخول</button>
   <div class="err" id="le" role="alert"></div>
- </form>
- <svg class="site" viewBox="0 0 400 84" aria-hidden="true"><use href="#site"/></svg>
+ </form></div>
  <button class="lang" type="button" data-lang>English</button>
 </div>
 <header><div class="wrap">
   <div class="top"><div><h1><bdi data-en="Civil Engineer">المهندس</bdi></h1></div><button class="lang" type="button" data-lang>English</button><button class="bell" id="bell" type="button"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><b id="bellN" class="hide"></b></button><button class="out" id="out" data-en="Sign out">خروج</button></div>
   <div class="top"><p><span data-en="Building &amp; Construction Engineering Techniques">قسم هندسة تقنيات البناء والإنشاءات</span><span data-en="Stage 1, evening study, 2026–2027">المرحلة الأولى، الدراسة المسائية، ⁦2026–2027⁩</span></p></div>
-  <svg class="site" viewBox="0 0 400 84" aria-hidden="true"><use href="#site"/></svg>
 </div></header>
 <main id="list"><p class="note" id="status"></p></main>
 
@@ -266,6 +262,7 @@ main{max-width:720px;margin:0 auto;padding-bottom:calc(32px + var(--bot))}
 <script src="lib/pdf.min.js"></script>
 <script src="lib/pdf.worker.min.js"></script>
 <script src="app.js"></script>
+<script src="scene.js"></script>
 <script src="nb.js"></script>
 </body>
 </html>

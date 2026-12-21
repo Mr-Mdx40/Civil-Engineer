@@ -21,7 +21,7 @@ const ORD=['','الأولى','الثانية','الثالثة','الرابعة',
 const $=id=>document.getElementById(id);
 const ic=(n,c='i')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`; // icons are the <symbol>s in index.html
 const logo=(k,c='')=>`<svg class="${c}" viewBox="0 0 64 64" aria-hidden="true">${k==='week'?CAL:k==='news'?BELL:ICO[k]}</svg>`;
-const tint=c=>{document.querySelector('meta[name=theme-color]').content=c||'#0a3a57'}; // phone status bar follows the screen
+const tint=c=>{document.querySelector('meta[name=theme-color]').content=c||'#06182a'}; // phone status bar follows the screen
 /* ---------- language: Arabic (RTL) or English (LTR), remembered on this device ---------- */
 let LANG=(()=>{try{return localStorage.getItem('eom-lang')}catch(e){return null}})()==='en'?'en':'ar';
 const T=(ar,en)=>LANG==='en'?en:ar;
