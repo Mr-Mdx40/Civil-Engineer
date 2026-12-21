@@ -8,8 +8,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a3a57"><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="E-UOM">
-<title>E-UOM</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Construction Engineer">
+<title>Construction Engineer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -123,7 +123,7 @@ section{margin-top:18px}
 .info{display:flex;flex-direction:column;gap:2px}
 .num{color:var(--c);font-weight:700;font-size:14px}
 .info h3{font-size:18px;font-weight:700}
-.en{color:var(--mute);font-size:13px;direction:ltr;text-align:right}
+.en{color:var(--mute);font-size:13px;text-align:end}
 .meta{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);padding-top:6px}
 .meta i{font-style:normal;background:light-dark(#eef1f7,#1e2640);border-radius:6px;padding:1px 7px}
 .meta .ok{background:#dcfce7;color:#166534}
@@ -162,7 +162,12 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .login input{width:100%;height:50px;border-radius:12px;border:1px solid #fff3;background:#fff1;color:#fff;padding:0 14px}
 .login .btn{width:100%;margin-top:20px;background:var(--gold);color:#1b1300}
 .login .err{color:#fecaca;min-height:1.5em;margin-top:10px;text-align:center;font-size:14px}
-.out{margin-inline-start:auto;align-self:flex-start;color:#c9d4f0;border:1px solid #fff3;border-radius:10px;height:40px;padding:0 12px;font-size:14px}
+.out,.lang{margin-inline-start:auto;align-self:flex-start;color:#c9d4f0;border:1px solid #fff3;border-radius:10px;height:40px;padding:0 12px;font-size:14px;flex:none}
+header .lang{margin-inline-start:auto}header .lang+.out{margin-inline-start:0}
+.login .lang{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-end:16px}
+header h1{font-size:clamp(26px,6.6vw,40px)}.login h1{font-size:40px}
+:root[dir=ltr] .cls .tm,:root[dir=ltr] .nbhelp li{text-align:left}
+:root[dir=ltr] .app b{font-size:11.5px;letter-spacing:-.1px}
 .pages,.thumb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .thumb img{pointer-events:none}
 .pages{direction:ltr;touch-action:pan-x pan-y}
@@ -197,38 +202,39 @@ section .grid{padding-bottom:6px}
 <body>
 <div class="login" id="login">
  <form id="lf" autocomplete="on">
-  <h1><bdi>E-UOM</bdi></h1><p>ملازم المرحلة الأولى · سجّل دخولك</p>
-  <label for="lu">اسم المستخدم</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-  <label for="lp">كلمة السر</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" required>
-  <button class="btn" id="lb" type="submit">دخول</button>
+  <h1><bdi data-en="Construction Engineer">كونستراكشن انجنير</bdi></h1><p data-en="Stage 1 lecture notes · Sign in">ملازم المرحلة الأولى · سجّل دخولك</p>
+  <label for="lu" data-en="Username">اسم المستخدم</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+  <label for="lp" data-en="Password">كلمة السر</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" required>
+  <button class="btn" id="lb" type="submit" data-en="Sign in">دخول</button>
   <div class="err" id="le" role="alert"></div>
  </form>
+ <button class="lang" type="button" data-lang>English</button>
 </div>
 <header><div class="wrap">
-  <div class="top"><div><h1><bdi>E-UOM</bdi></h1><p>قسم هندسة تقنيات البناء والإنشاءات · المرحلة الأولى · مسائي · <bdi>2026–2027</bdi></p></div><button class="out" id="out">خروج</button></div>
+  <div class="top"><div><h1><bdi data-en="Construction Engineer">كونستراكشن انجنير</bdi></h1><p><span data-en="Building &amp; Construction Engineering Techniques · Stage 1 · Evening">قسم هندسة تقنيات البناء والإنشاءات · المرحلة الأولى · مسائي</span> · <bdi>2026–2027</bdi></p></div><button class="lang" type="button" data-lang>English</button><button class="out" id="out" data-en="Sign out">خروج</button></div>
 </div></header>
 <main id="list"><p class="note" id="status"></p></main>
 
-<div class="viewer hide" id="viewer" role="dialog" aria-modal="true" aria-label="قارئ المحاضرة">
+<div class="viewer hide" id="viewer" role="dialog" aria-modal="true" aria-label="قارئ المحاضرة" data-en-label="Lecture reader">
  <div class="vbar">
-  <button id="vX" aria-label="رجوع">→</button>
+  <button id="vX" aria-label="رجوع" data-en-label="Back" data-en="←">→</button>
   <div class="t" id="vT"></div><span class="pg" id="vP" dir="ltr"></span>
-  <button id="vOut" aria-label="تصغير">−</button><button id="vIn" aria-label="تكبير">＋</button>
-  <button id="vPen" aria-pressed="false" aria-label="قلم">✎</button>
+  <button id="vOut" aria-label="تصغير" data-en-label="Zoom out">−</button><button id="vIn" aria-label="تكبير" data-en-label="Zoom in">＋</button>
+  <button id="vPen" aria-pressed="false" aria-label="قلم" data-en-label="Pen">✎</button>
  </div>
  <div class="tools" id="tools">
-  <button data-t="pen" data-c="#111827" aria-label="قلم أسود"><i class="sw" style="background:#111827"></i></button>
-  <button data-t="pen" data-c="#1d4ed8" aria-label="قلم أزرق"><i class="sw" style="background:#1d4ed8"></i></button>
-  <button data-t="pen" data-c="#dc2626" aria-label="قلم أحمر"><i class="sw" style="background:#dc2626"></i></button>
-  <button data-t="hl" data-c="#facc15" aria-label="هايلايتر"><i class="sw" style="background:#facc15;border-radius:4px"></i></button>
-  <button data-t="text" aria-label="كتابة">T</button>
-  <button data-t="erase" aria-label="ممحاة">⌫</button>
-  <button id="undo" aria-label="تراجع">↶</button>
-  <small id="saved">ينحفظ تلقائياً</small>
+  <button data-t="pen" data-c="#111827" aria-label="قلم أسود" data-en-label="Black pen"><i class="sw" style="background:#111827"></i></button>
+  <button data-t="pen" data-c="#1d4ed8" aria-label="قلم أزرق" data-en-label="Blue pen"><i class="sw" style="background:#1d4ed8"></i></button>
+  <button data-t="pen" data-c="#dc2626" aria-label="قلم أحمر" data-en-label="Red pen"><i class="sw" style="background:#dc2626"></i></button>
+  <button data-t="hl" data-c="#facc15" aria-label="هايلايتر" data-en-label="Highlighter"><i class="sw" style="background:#facc15;border-radius:4px"></i></button>
+  <button data-t="text" aria-label="كتابة" data-en-label="Text">T</button>
+  <button data-t="erase" aria-label="ممحاة" data-en-label="Eraser">⌫</button>
+  <button id="undo" aria-label="تراجع" data-en-label="Undo">↶</button>
+  <small id="saved" data-en="Saves automatically">ينحفظ تلقائياً</small>
  </div>
  <div class="pages" id="pages"></div>
 </div>
-<div class="tbar hide" id="tbar"><input id="tIn" placeholder="اكتب ملاحظتك…"><button class="btn" id="tGo">إضافة</button><button class="btn alt" id="tX">إلغاء</button></div>
+<div class="tbar hide" id="tbar"><input id="tIn" dir="auto" placeholder="اكتب ملاحظتك…" data-en-ph="Type your note…"><button class="btn" id="tGo" data-en="Add">إضافة</button><button class="btn alt" id="tX" data-en="Cancel">إلغاء</button></div>
 
 <script src="lib/pdf.min.js"></script>
 <script src="lib/pdf.worker.min.js"></script>
