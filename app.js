@@ -275,13 +275,13 @@ $('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;
  if(h.add)ann[h.p]=(ann[h.p]||[]).filter(s=>s!==h.add);else ann[h.p]=[...(ann[h.p]||[]),...h.del];paint(h.p);save()});
 
 window.EOMNB={ic,iso,tint,idbDo,esc,toast,T,get uid(){return UID},get lang(){return LANG}};
-/* ---------- updates: what's new, the number on the icon, and updating by itself ---------- */
-let UPD=[],seen=null,told=0,newFrom=0; // updates.json newest first; seen = last update this person has read
+/* ---------- notifications (new lecture, timetable, notice), the number on the icon, and updating by itself ---------- */
+let UPD=[],seen=null,told=0,newFrom=0; // updates.json newest first; seen = last one this person has read. App changes are not listed here
 const unseen=()=>seen===null?0:UPD.filter(x=>x.n>seen).length;
 const saveUpd=()=>seen!==null&&idbDo('k','readwrite',s=>s.put({seen,told,en:LANG==='en'},'upd')); // sw.js reads this
 function showCount(){
  const n=unseen(),b=$('bellN');b.textContent=n;b.classList.toggle('hide',!n);
- $('bell').setAttribute('aria-label',T('شنو الجديد','What’s new')+(n?T(`، ${n} ما شفتها`,`, ${n} unread`):''));
+ $('bell').setAttribute('aria-label',T('الإشعارات','Notifications')+(n?T(`، ${n} ما شفتها`,`, ${n} unread`):''));
  try{(n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.())?.catch(()=>{})}catch(e){}
 }
 async function loadUpd(){
@@ -294,10 +294,15 @@ async function loadUpd(){
 }
 function openNews(){
  newFrom=seen??0;subj='news';
- if(UPD.length){seen=told=UPD[0].n;saveUpd();showCount()}
+ if(UPD.length){seen=told=Math.max(newFrom,UPD[0].n);saveUpd();showCount()}
  navigator.serviceWorker?.ready.then(r=>r.getNotifications?.()).then(ns=>ns?.forEach(n=>n.close())).catch(()=>{});
  render();scrollTo(0,0);
+ openNotices().then(()=>subj==='news'&&render());
 }
+async function openNotices(){ // the text of a notice is encrypted like the lectures
+ for(const x of UPD)if(x.x&&!x.open)try{Object.assign(x,JSON.parse(new TextDecoder().decode(await unseal(ub(x.x).buffer))),{open:1})}catch(e){}
+}
+const KIND={lecture:['محاضرة جديدة','New lecture'],schedule:['الجدول','Timetable'],notice:['تبليغ','Notice']};
 $('bell').addEventListener('click',openNews);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function askHTML(){
@@ -305,12 +310,12 @@ function askHTML(){
  if(!standalone())return card(title,T('حتى يطلع الرقم، ضيف التطبيق على الشاشة الرئيسية وافتحه من هناك.','To see the number, add the app to your home screen and open it from there.'));
  if(!('Notification' in window)||Notification.permission==='granted')return '';
  if(Notification.permission==='denied')return card(title,T('الإشعارات مطفية لهذا التطبيق. شغّلها من إعدادات الجهاز حتى يطلع الرقم.','Notifications are off for this app. Turn them on in your device settings to see the number.'));
- return card(title,T('اسمح بالإشعارات حتى يطلع عدد التحديثات الجديدة على الأيقونة.','Allow notifications to see how many new updates there are on the icon.'),`<button class="btn" id="askBadge">${T('تفعيل الرقم','Turn on the number')}</button>`);
+ return card(title,T('اسمح بالإشعارات حتى يطلع عدد الإشعارات الجديدة على الأيقونة.','Allow notifications to see how many new ones there are on the icon.'),`<button class="btn" id="askBadge">${T('تفعيل الرقم','Turn on the number')}</button>`);
 }
 function newsHTML(){
  const day=d=>new Date(d+'T12:00:00').toLocaleDateString(T('ar-IQ-u-nu-latn','en-GB'),{day:'numeric',month:'long',year:'numeric'});
- return `<section style="--c:#0c5672">${band('news',T('شنو الجديد','What’s new'),T('آخر تحديثات التطبيق','Latest app updates'))}<div class="news">${askHTML()}`+
-  (UPD.map(x=>`<article><div><span>${esc(day(x.date))}</span>${x.n>newFrom?`<em>${T('جديد','New')}</em>`:''}</div><p>${esc(T(x.ar,x.en))}</p></article>`).join('')||`<p class="note">${T('ما وصلت قائمة التحديثات. تأكد من النت.','The list of updates has not arrived. Check your internet.')}</p>`)+'</div></section>';
+ return `<section style="--c:#0c5672">${band('news',T('الإشعارات','Notifications'),T('المحاضرات الجديدة والجدول والتبليغات','New lectures, timetable and notices'))}<div class="news">${askHTML()}`+
+  (UPD.map(x=>`<article><div><b>${esc(T(...(KIND[x.kind]||KIND.notice)))}</b><span>${esc(day(x.date))}</span>${x.n>newFrom?`<em>${T('جديد','New')}</em>`:''}</div><p>${esc(T(x.ar,x.en))}</p></article>`).join('')||`<p class="note">${T('ماكو إشعارات هسه.','No notifications right now.')}</p>`)+'</div></section>';
 }
 async function allowBadge(){
  let p='denied';try{p=await Notification.requestPermission()}catch(e){}
