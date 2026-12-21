@@ -3,7 +3,7 @@
    Notebook pages are saved on this device only (IndexedDB), per user. */
 (function(){
 const H=window.EOMNB; // helpers from index.html: idbDo, esc, toast, uid
-const $=id=>document.getElementById(id), esc=H.esc, T=H.T;
+const $=id=>document.getElementById(id), esc=H.esc, T=H.T, ic=H.ic, iso=H.iso;
 const uerr=m=>Object.assign(new Error(m),{user:1}); // a message meant for the student
 let libs=null, data=null, page=0, deg=true, eng=false, ans='', saveT=0;
 
@@ -134,11 +134,11 @@ const blank=()=>({pages:[{t:T('صفحة 1','Page 1'),cells:[]}]});
 async function loadData(){data=await H.idbDo('ann','readonly',s=>s.get(H.uid+':nb'))||blank();if(!data.pages?.length)data=blank()}
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>H.idbDo('ann','readwrite',s=>s.put(data,H.uid+':nb')),300)}
 function cellHTML(c,i){
- if(c.note)return `<div class="nc note" data-i="${i}"><p dir="auto">${esc(c.q)}</p><button class="del" aria-label="${T('حذف','Delete')}">✕</button></div>`;
+ if(c.note)return `<div class="nc note" data-i="${i}"><p dir="auto">${esc(c.q)}</p><button class="del" aria-label="${T('حذف','Delete')}">${ic('trash')}</button></div>`;
  let body;try{const r=solve(c.q);body=`<div class="kind">${esc(r.kind)}</div><ol class="steps">${r.steps.join('')}</ol>`;c.ans=r.ans;
   if(r.form){c.form=r.form;c.vals=c.vals||{};body+=`<div class="fv">${r.form.vars.map(v=>`<label dir="ltr"><span>${esc(v)} =</span><input data-v="${esc(v)}" value="${esc(c.vals[v]||'')}" inputmode="decimal" autocapitalize="off" autocorrect="off" placeholder="?"></label>`).join('')}</div><div class="fres">${fres(c)}</div>`}}
  catch(e){body=`<div class="err">${esc(e.user?e.message:T('ما گدرت أحل هذا. جرّب تكتبه بشكل ثاني، مثلاً: حل x^2-5x+6=0','Could not solve this. Try writing it another way, e.g. solve x^2-5x+6=0'))}</div>`}
- return `<div class="nc" data-i="${i}"><div class="q" dir="auto">${esc(c.q)}</div>${body}<div class="ca"><button class="use" aria-label="${T('استخدم السؤال','Reuse the question')}">↺ ${T('تعديل','Edit')}</button><button class="del" aria-label="${T('حذف','Delete')}">✕</button></div></div>`;
+ return `<div class="nc" data-i="${i}"><div class="q" dir="auto">${esc(iso(c.q))}</div>${body}<div class="ca"><button class="use" aria-label="${T('استخدم السؤال','Reuse the question')}">${ic('pen')}${T('تعديل','Edit')}</button><button class="del" aria-label="${T('حذف','Delete')}">${ic('trash')}</button></div></div>`;
 }
 function fres(c){
  const f=c.form,vals={};for(const v of f.vars){const x=(c.vals[v]||'').trim().replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[×]/g,'*').replace(/،/g,'.');if(x)vals[v]=x}
@@ -147,16 +147,16 @@ function fres(c){
  try{for(const v in vals)if(!/^[-+*/^().\d\s]+$|pi/.test(vals[v]))throw uerr(T('القيمة لازم تكون رقم: ','The value must be a number: ')+v);const r=lawSolve(f.L,f.R,vals,unk[0]);c.ans=r.ans;return `<ol class="steps">${r.steps.slice(1).join('')}</ol>`}
  catch(e){return `<div class="err">${esc(e.user?e.message:T('ما گدرت أحسبها بهاي القيم.','Could not work it out with these values.'))}</div>`}
 }
+const EXAMPLES=()=>LANG_EN()?['solve x^2 - 5x + 6 = 0','solve x + y = 10 , x - y = 2','derivative sin(x)*x^2','integrate x^2 from 0 to 2','limit sin(x)/x as x->0','factor x^2 - 9','v=d/t, d=100, t=20','200 MPa to N/mm^2']
+ :['حل x^2 - 5x + 6 = 0','حل x + y = 10 , x - y = 2','اشتق sin(x)*x^2','تكامل x^2 من 0 الى 2','غاية sin(x)/x عندما x->0','حلل x^2 - 9','v=d/t, d=100, t=20','200 MPa to N/mm^2'];
+const LANG_EN=()=>H.lang==='en';
+const helpHTML=()=>`<div class="nbhelp"><h3>${T('اكتب سؤالك أو جرّب مثال','Type a question or try an example')}</h3>${EXAMPLES().map(x=>`<button data-ex="${esc(x)}"><bdi>${esc(iso(x))}</bdi>${ic('next','i flip')}</button>`).join('')}<p>${T('زر «ملاحظة» يحفظ كتابة عادية بدون حل.','The “Note” button saves plain text without solving it.')}</p></div>`;
 function draw(){
  const p=data.pages[page];
- $('nbPg').innerHTML=data.pages.map((x,i)=>`<option value="${i}"${i===page?' selected':''}>${esc(x.t)}</option>`).join('')+`<option value="new">＋ ${T('صفحة أسئلة','Question page')}</option><option value="ink">＋ ${T('صفحة كتابة يدوية','Handwriting page')} ✍️</option>`;
+ $('nbPg').innerHTML=data.pages.map((x,i)=>`<option value="${i}"${i===page?' selected':''}>${esc(x.t)}</option>`).join('')+`<option value="new">＋ ${T('صفحة أسئلة','Question page')}</option><option value="ink">＋ ${T('صفحة كتابة يدوية','Handwriting page')}</option>`;
  const isInk=!!p.ink;$('nb').classList.toggle('inkmode',isInk);if(isInk)return drawInk();
- $('nbCells').innerHTML=p.cells.length?p.cells.map(cellHTML).join(''):T(`<div class="nbhelp"><b>اكتب سؤالك بالعربي أو الإنكليزي:</b>
-  <ul><li>حل x^2 - 5x + 6 = 0</li><li>حل x + y = 10 , x - y = 2</li><li>اشتق sin(x)*x^2</li><li>تكامل x^2 من 0 الى 2</li><li>غاية sin(x)/x عندما x->0</li><li>حلل x^2 - 9</li><li>sqrt(3^2+4^2) أو 5 kN * 3 m أو 200 MPa to N/mm^2</li></ul>
-  وزر «ملاحظة» يحفظ كتابة عادية بدون حل.</div>`,`<div class="nbhelp"><b>Type your question in English or Arabic:</b>
-  <ul><li>solve x^2 - 5x + 6 = 0</li><li>solve x + y = 10 , x - y = 2</li><li>derivative sin(x)*x^2</li><li>integrate x^2 from 0 to 2</li><li>limit sin(x)/x as x->0</li><li>factor x^2 - 9</li><li>sqrt(3^2+4^2) or 5 kN * 3 m or 200 MPa to N/mm^2</li></ul>
-  The “Note” button saves plain text without solving it.</div>`);
- const sc=$('nbCells');sc.scrollTop=sc.scrollHeight;
+ $('nbCells').innerHTML=p.cells.length?p.cells.map(cellHTML).join(''):helpHTML();
+ const sc=$('nbCells');sc.scrollTop=p.cells.length?sc.scrollHeight:0;
 }
 function add(note){
  const q=$('nbIn').value.trim();if(!q)return;$('nbPrev')&&($('nbPrev').innerHTML='');
@@ -170,17 +170,17 @@ const KEYS=[['sin(','sin'],['cos(','cos'],['tan(','tan'],['asin(','sin⁻¹'],['
  ['4'],['5'],['6'],['*','×'],['='],['->','→'],
  ['1'],['2'],['3'],['-','−'],[' kN','kN'],[' m','m'],
  ['0'],['.'],['ans','Ans'],['+'],[' MPa','MPa'],[' to ','to']];
-const PH=()=>T('اكتب السؤال… مثلاً: حل x^2-5x+6=0','Type a question… e.g. solve x^2-5x+6=0');
+const PH=()=>T('مثلاً: حل '+iso('x^2-9=0'),'e.g. solve x^2-9=0');
 function ui(){
  if($('nb'))return;
  const d=document.createElement('div');d.className='nbv hide';d.id='nb';d.setAttribute('role','dialog');d.setAttribute('aria-label',T('النوت بوك','Notebook'));
- d.innerHTML=`<div class="vbar"><button id="nbX" aria-label="${T('رجوع','Back')}">${T('→','←')}</button><div class="t">${T('النوت بوك والحاسبة','Notebook & calculator')}</div><select id="nbPg" aria-label="${T('الصفحة','Page')}"></select><button id="nbRen" aria-label="${T('تسمية الصفحة','Rename page')}">✎</button></div>
+ d.innerHTML=`<div class="vbar"><button id="nbX" aria-label="${T('رجوع','Back')}">${ic('back','i flip')}</button><div class="tt"><div class="t">${T('النوت بوك','Notebook')}</div></div><select id="nbPg" aria-label="${T('الصفحة','Page')}"></select><button id="nbRen" aria-label="${T('تسمية الصفحة','Rename page')}">${ic('pen')}</button></div>
  <div class="nbcells" id="nbCells"></div>
- <div class="nbin"><div class="modes"><button id="nbDeg">${deg?'DEG':'RAD'}</button><button id="nbEng">${eng?'ENG':'NORM'}</button><button id="nbPen" aria-pressed="false">✍️ ${T('بالقلم','Pencil')}</button><button id="nbKb">⌨︎ ${T('الحاسبة','Keypad')}</button><button id="nbNote">${T('ملاحظة','Note')}</button><button id="nbClr">${T('مسح','Clear')}</button></div>
- <div class="row"><textarea id="nbIn" rows="2" dir="auto" placeholder="${PH()}" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn" id="nbGo">${T('حل','Solve')}</button></div><div class="nbprev" id="nbPrev" aria-live="polite"></div>
- <div class="keys hide" id="nbKeys">${KEYS.map(([v,l])=>`<button data-v="${esc(v)}">${esc(l||v)}</button>`).join('')}<button data-v="⌫" class="bk">⌫</button></div></div>`;
+ <div class="nbin"><div class="modes"><button id="nbDeg">${deg?'DEG':'RAD'}</button><button id="nbEng">${eng?'ENG':'NORM'}</button><button id="nbPen" aria-pressed="false">${T('بالقلم','Pencil')}</button><button id="nbKb">${T('الحاسبة','Keypad')}</button><button id="nbNote">${T('ملاحظة','Note')}</button><button id="nbClr" aria-label="${T('مسح','Clear')}">${ic('x')}</button></div>
+ <div class="row"><textarea id="nbIn" rows="1" aria-label="${T('اكتب السؤال','Type a question')}" dir="auto" placeholder="${PH()}" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn" id="nbGo">${T('حل','Solve')}</button></div><div class="nbprev" id="nbPrev" aria-live="polite"></div>
+ <div class="keys hide" id="nbKeys">${KEYS.map(([v,l])=>`<button data-v="${esc(v)}" class="${/^[\d.]$/.test(v)?'n':/^[-+*/=]$/.test(v)?'op':''}">${esc(l||v)}</button>`).join('')}<button data-v=", " class="w">,</button><button data-v="⌫" class="w" aria-label="${T('حذف حرف','Backspace')}">${ic('bksp')}</button></div></div>`;
  document.body.append(d);
- $('nbX').onclick=()=>{d.classList.add('hide');document.body.style.overflow=''};
+ $('nbX').onclick=()=>{d.classList.add('hide');H.tint();document.body.style.overflow=''};
  $('nbGo').onclick=()=>add(false);$('nbNote').onclick=()=>add(true);$('nbClr').onclick=()=>{$('nbIn').value='';$('nbIn').focus()};
  $('nbIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();add(false)}});
  $('nbKb').onclick=()=>{$('nbKeys').classList.toggle('hide');$('nbKb').setAttribute('aria-pressed',!$('nbKeys').classList.contains('hide'))};
@@ -192,15 +192,15 @@ function ui(){
  $('nbKeys').addEventListener('mousedown',e=>e.preventDefault());
  $('nbPg').onchange=e=>{const v=e.target.value;
   if(v==='new'||v==='ink'){data.pages.push(v==='ink'?{t:T('كتابة ','Handwriting ')+(data.pages.length+1),cells:[],ink:[[]]}:{t:T('صفحة ','Page ')+(data.pages.length+1),cells:[]});page=data.pages.length-1;save()}else page=+v;draw()};
- $('nbRen').onclick=()=>{const t=$('nbIn').value.trim();if(!t){H.toast(T('اكتب الاسم الجديد بمربع الكتابة وبعدين اضغط ✎','Type the new name in the input box, then tap ✎'));return}data.pages[page].t=t.slice(0,40);$('nbIn').value='';draw();save()};
- $('nbCells').addEventListener('click',e=>{const c=e.target.closest('.nc');if(!c)return;const i=+c.dataset.i,cells=data.pages[page].cells;
+ $('nbRen').onclick=()=>{const t=$('nbIn').value.trim();if(!t){H.toast(T('اكتب الاسم الجديد بمربع الكتابة وبعدين اضغط زر التسمية فوق','Type the new name in the input box, then tap the rename button at the top'));return}data.pages[page].t=t.slice(0,40);$('nbIn').value='';draw();save()};
+ $('nbCells').addEventListener('click',e=>{const x=e.target.closest('[data-ex]');if(x){$('nbIn').value=x.dataset.ex;return add(false)}const c=e.target.closest('.nc');if(!c)return;const i=+c.dataset.i,cells=data.pages[page].cells;
   if(e.target.closest('.del')){const b=e.target.closest('.del');if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T('متأكد؟','Sure?');return}cells.splice(i,1);draw();save()}
   else if(e.target.closest('.use')){$('nbIn').value=cells[i].q;$('nbIn').focus()}});
  $('nbCells').addEventListener('input',e=>{const t=e.target.closest('.fv input');if(!t)return;const c=t.closest('.nc'),cell=data.pages[page].cells[+c.dataset.i];
   cell.vals=cell.vals||{};cell.vals[t.dataset.v]=t.value;c.querySelector('.fres').innerHTML=fres(cell);if(cell.ans)ans=cell.ans;save()});
  $('nbPen').onclick=()=>{const on=d.classList.toggle('penin');$('nbPen').setAttribute('aria-pressed',on);if(on){$('nbKeys').classList.add('hide');$('nbKb').setAttribute('aria-pressed',false);$('nbIn').setAttribute('dir','ltr');$('nbIn').placeholder=T('اكتب بالقلم هنا… مثلاً v = d/t','Write here with the pencil… e.g. v = d/t');$('nbIn').focus()}else{$('nbIn').setAttribute('dir','auto');$('nbIn').placeholder=PH()}prev()};
  let pt=0;const prev=()=>{clearTimeout(pt);pt=setTimeout(()=>{const q=$('nbIn').value.trim(),o=$('nbPrev');if(!d.classList.contains('penin')||!q){o.innerHTML='';return}
-  try{const r=solve(q);o.innerHTML=r.form?T('قانون: '+r.form.vars.map(esc).join('، ')+'. اضغط حل حتى تكتب القيم','Law: '+r.form.vars.map(esc).join(', ')+'. Tap Solve to enter the values'):(r.ans!==''?'<span dir="ltr">= '+esc(String(r.ans).slice(0,80))+'</span>':'')}catch(x){o.innerHTML='<span class="mut">كمّل الكتابة…</span>'}},450)};
+  try{const r=solve(q);o.innerHTML=r.form?T('قانون: '+r.form.vars.map(esc).join('، ')+'. اضغط حل حتى تكتب القيم','Law: '+r.form.vars.map(esc).join(', ')+'. Tap Solve to enter the values'):(r.ans!==''?'<span dir="ltr">= '+esc(String(r.ans).slice(0,80))+'</span>':'')}catch(x){o.innerHTML='<span class="mut">'+T('كمّل الكتابة…','Keep writing…')+'</span>'}},450)};
  $('nbIn').addEventListener('input',prev);
 }
 
@@ -208,7 +208,7 @@ function ui(){
 let itool={t:'pen',c:'#0f172a'},palm=true,penSeen=false,ihist=[],live=null;
 function drawInk(){
  const p=data.pages[page],box=$('nbCells');
- box.innerHTML=`<div class="itools"><button data-t="pen" data-c="#0f172a"><i class="sw" style="background:#0f172a"></i></button><button data-t="pen" data-c="#1d4ed8"><i class="sw" style="background:#1d4ed8"></i></button><button data-t="pen" data-c="#dc2626"><i class="sw" style="background:#dc2626"></i></button><button data-t="hl"><i class="sw" style="background:#facc15;border-radius:4px"></i></button><button data-t="erase" aria-label="${T('ممحاة','Eraser')}">⌫</button><button id="iUndo" aria-label="${T('تراجع','Undo')}">↶</button><button id="iPalm" aria-pressed="${palm}">✋ ${T('راحة اليد','Palm rejection')}</button><button id="iAdd">＋ ${T('ورقة','Sheet')}</button></div>`+
+ box.innerHTML=`<div class="itools"><button data-t="pen" data-c="#0f172a" aria-label="${T('قلم أسود','Black pen')}"><i class="sw" style="background:#0f172a"></i></button><button data-t="pen" data-c="#1d4ed8" aria-label="${T('قلم أزرق','Blue pen')}"><i class="sw" style="background:#1d4ed8"></i></button><button data-t="pen" data-c="#dc2626" aria-label="${T('قلم أحمر','Red pen')}"><i class="sw" style="background:#dc2626"></i></button><button data-t="hl" aria-label="${T('هايلايتر','Highlighter')}"><i class="sw hl" style="background:#facc15"></i></button><button data-t="erase" aria-label="${T('ممحاة','Eraser')}">${ic('erase')}</button><button id="iUndo" aria-label="${T('تراجع','Undo')}">${ic('undo')}</button><button id="iPalm" class="lb" aria-pressed="${palm}">${ic('hand')}${T('راحة اليد','Palm rejection')}</button><button id="iAdd" class="lb">${ic('plus')}${T('ورقة','Sheet')}</button></div>`+
   p.ink.map((_,i)=>`<canvas class="isheet${palm?' palm':''}" data-s="${i}"></canvas>`).join('');
  pick();
  for(const c of box.querySelectorAll('.isheet')){const w=c.clientWidth,dpr=Math.min(devicePixelRatio||1,2.5);c.width=w*dpr;c.height=w*1.414*dpr;c.style.height=w*1.414+'px';paintS(+c.dataset.s)}
