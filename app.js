@@ -51,17 +51,21 @@ const CN='eom-files-v2';
 
 /* ---------- device storage (IndexedDB): the login key and the notes ---------- */
 let idb=null;
-const idbOpen=()=>new Promise(r=>{try{const q=indexedDB.open('eom',1);q.onupgradeneeded=()=>{q.result.createObjectStore('k');q.result.createObjectStore('ann')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
-const idbDo=(st,mode,fn)=>new Promise(r=>{if(!idb)return r(null);try{const q=fn(idb.transaction(st,mode).objectStore(st));q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const idbOpen=()=>within(new Promise(r=>{try{const q=indexedDB.open('eom',1);q.onupgradeneeded=()=>{q.result.createObjectStore('k');q.result.createObjectStore('ann')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}}),4000,null);
+const idbDo=(st,mode,fn)=>within(new Promise(r=>{if(!idb)return r(null);try{const q=fn(idb.transaction(st,mode).objectStore(st));q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}}),4000,null);
 
 /* ---------- encryption ---------- */
 const sub=crypto.subtle,ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),te=new TextEncoder();
 const hex=async s=>[...new Uint8Array(await sub.digest('SHA-256',te.encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-async function fetchC(f,fresh){ // network first for small lists, cache for files
- const c=await caches.open(CN).catch(()=>null);
- if(!fresh&&c){const h=await c.match(f);if(h)return h}
- try{const r=await fetch(f,{cache:'no-cache'});if(r.ok){c&&c.put(f,r.clone());return r}}catch(e){}
- const h=c&&await c.match(f);if(h)return h;throw new Error('offline')
+// never wait forever: a weak connection used to leave the login spinning
+const within=(p,ms,v)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(v),ms))]);
+function tfetch(f,ms){const a=new AbortController(),t=setTimeout(()=>a.abort(),ms);return fetch(f,{cache:'no-cache',signal:a.signal}).finally(()=>clearTimeout(t))}
+async function fetchC(f,fresh){ // network first for small lists (short wait if a saved copy exists), cache for files
+ const c=await within(caches.open(CN),3000,null).catch(()=>null);
+ const h=c&&await within(c.match(f),3000,null).catch(()=>null);
+ if(!fresh&&h)return h;
+ try{const r=await tfetch(f,h?6000:25000);if(r.ok){c&&c.put(f,r.clone()).catch(()=>{});return r}}catch(e){}
+ if(h)return h;throw new Error('offline')
 }
 async function login(u,p){
  u=u.toLowerCase().trim();
@@ -82,14 +86,16 @@ const getFile=async f=>unseal(await (await fetchC(f)).arrayBuffer());
 async function logout(msg){
  await idbDo('k','readwrite',s=>s.delete('me'));PK=null;UID='';L=[];subj=null;document.body.classList.remove('in-page');tint();
  for(const u of Object.values(thumbs))URL.revokeObjectURL(u);thumbs={};
- $('list').innerHTML='';closeV();$('login').classList.remove('hide');$('le').textContent=msg||'';$('lp').value='';
+ $('list').innerHTML='<p class="note" id="status"></p>';closeV();$('login').classList.remove('hide');$('le').textContent=msg||'';$('lp').value='';
 }
 $('out').addEventListener('click',()=>logout());
+let busy=false;
 $('lf').addEventListener('submit',async e=>{
- e.preventDefault();const b=$('lb');b.disabled=true;$('le').textContent=T('جاري التحقق…','Checking…');
- try{await login($('lu').value,$('lp').value);$('le').textContent='';await start()}
- catch(x){$('le').textContent=x.message==='offline'?T('لازم نت أول مرة تسجّل دخول.','You need internet the first time you sign in.'):T('اسم المستخدم أو كلمة السر غلط.','Wrong username or password.')}
- b.disabled=false;
+ e.preventDefault();if(busy)return;busy=true;const b=$('lb');b.disabled=true;$('le').textContent=T('جاري التحقق…','Checking…');
+ try{await Promise.race([login($('lu').value,$('lp').value),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),40000))]);$('le').textContent=''}
+ catch(x){$('le').textContent=x.message==='offline'?T('لازم نت أول مرة تسجّل دخول.','You need internet the first time you sign in.'):x.message==='slow'?T('النت ضعيف هسه. جرّب مرة ثانية.','The connection is slow. Please try again.'):T('اسم المستخدم أو كلمة السر غلط.','Wrong username or password.');busy=false;b.disabled=false;return}
+ busy=false;b.disabled=false;
+ try{await start()}catch(x){logout(T('صار خطأ أثناء الفتح. جرّب مرة ثانية.','Something went wrong while opening. Please try again.'))}
 });
 
 /* ---------- timetable ---------- */
@@ -268,6 +274,7 @@ $('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;
 window.EOMNB={ic,iso,tint,idbDo,esc,toast,T,get uid(){return UID},get lang(){return LANG}};
 /* ---------- start ---------- */
 async function start(){
+ if(!$('status'))$('list').innerHTML='<p class="note" id="status"></p>';
  $('status').textContent=T('جاري فتح المحاضرات…','Opening your lectures…');$('login').classList.add('hide');
  try{
   const users=await (await fetchC('users.json',true)).json();
@@ -282,7 +289,7 @@ async function start(){
  if('serviceWorker' in navigator){ // pick up new versions right away
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('eom-r')){sessionStorage.setItem('eom-r',1);location.reload()}});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!busy&&!$('lp').value&&!sessionStorage.getItem('eom-r')){sessionStorage.setItem('eom-r',1);location.reload()}});
  }
  idb=await idbOpen();
  const me=await idbDo('k','readonly',s=>s.get('me'));
