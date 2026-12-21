@@ -9,14 +9,18 @@ const S={
  english:{ar:'المهارات الإنكليزية',en:'Advanced English Skills',c:'#9f1239'},
  rights:{ar:'الحقوق والديمقراطية',en:'Rights & Democracy',c:'#4d7c0f'}};
 const ICO={ // white line logos, one per subject (64x64)
- math:'<path d="M6 50H58M12 58V6"/><path d="M18 10Q32 66 54 10" stroke-width="3.5"/><path d="M26 58 60 24" stroke-dasharray="3 5" stroke-width="2.5"/><circle cx="43" cy="41" r="3.5" fill="currentColor"/><text x="50" y="62" font-size="11" font-style="italic" fill="currentColor" stroke="none" font-family="Georgia,serif">f(x)</text>',
+ math:'<path d="M6 50H58M12 58V6"/><path d="M18 10Q32 66 54 10" stroke-width="3.5"/><path d="M26 58 60 24" stroke-dasharray="3 5" stroke-width="2.5"/><circle cx="43" cy="41" r="3.5" fill="currentColor"/>',
  physics:'<ellipse cx="32" cy="32" rx="25" ry="10"/><ellipse cx="32" cy="32" rx="25" ry="10" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="25" ry="10" transform="rotate(-60 32 32)"/><circle cx="32" cy="32" r="5" fill="currentColor"/>',
  mechanics:'<path d="M8 48H56L44 28H20Z M20 28 32 48 44 28 M14 38H50"/><path d="M32 6V22M26 16l6 7 6-7" stroke-width="3.5"/><path d="M6 56h12M46 56h12M12 48 8 56M52 48l4 8"/>',
  drawing:'<path d="M32 8 54 20V44L32 56 10 44V20Z M10 20 32 32 54 20 M32 32V56"/><path d="M4 24V46M1 24h6M1 46h6" stroke-width="2"/>',
  english:'<path d="M8 12H48a6 6 0 0 1 6 6V36a6 6 0 0 1-6 6H26L14 52V42H8a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6Z"/><text x="28" y="34" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor" stroke="none" font-family="Georgia,serif">Aa</text>',
  rights:'<path d="M32 8V54M20 56H44M12 16H52"/><path d="M12 16 4 34H20ZM52 16 44 34H60Z"/><path d="M4 34a8 5 0 0 0 16 0M44 34a8 5 0 0 0 16 0"/><circle cx="32" cy="10" r="3" fill="currentColor"/>'};
+const CAL='<rect x="10" y="13" width="44" height="41" rx="7"/><path d="M10 25h44M22 8v10M42 8v10M20 34h5M30 34h5M40 34h4M20 44h5M30 44h5"/>';
 const ORD=['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة','الثانية عشرة','الثالثة عشرة','الرابعة عشرة','الخامسة عشرة'];
 const $=id=>document.getElementById(id);
+const ic=(n,c='i')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`; // icons are the <symbol>s in index.html
+const logo=(k,c='')=>`<svg class="${c}" viewBox="0 0 64 64" aria-hidden="true">${k==='week'?CAL:ICO[k]}</svg>`;
+const tint=c=>{document.querySelector('meta[name=theme-color]').content=c||'#0a3a57'}; // phone status bar follows the screen
 /* ---------- language: Arabic (RTL) or English (LTR), remembered on this device ---------- */
 let LANG=(()=>{try{return localStorage.getItem('eom-lang')}catch(e){return null}})()==='en'?'en':'ar';
 const T=(ar,en)=>LANG==='en'?en:ar;
@@ -31,7 +35,7 @@ function applyLang(){
 function setLang(l){
  LANG=l;try{localStorage.setItem('eom-lang',l)}catch(e){}
  applyLang();if(L.length)render();
- if(cur&&!$('viewer').classList.contains('hide'))$('vT').textContent=lt(cur);
+ if(cur&&!$('viewer').classList.contains('hide')){$('vT').textContent=lt(cur);pageNo()}
  document.dispatchEvent(new Event('eom-lang'));
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-lang]'))setLang(LANG==='en'?'ar':'en')});
@@ -39,7 +43,7 @@ const lt=x=>T(x.titleAr,x.titleEn||x.titleAr); // lecture title in the current l
 const sn=s=>T(s.ar,s.en); // subject name
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ordinal=n=>T('المحاضرة '+(ORD[n]||n),'Lecture '+n);
-const mb=b=>b?(b/1048576).toFixed(1)+' MB':'';
+const iso=s=>String(s??'').replace(/[A-Za-z0-9(](?:[^\u0600-\u06FF]*[A-Za-z0-9)])?/g,'\u2066$&\u2069'); // keeps maths and year ranges left-to-right inside Arabic text
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2800)};
 let L=[],SCH=null,subj=null,PK=null,UID='',thumbs={};
@@ -76,7 +80,7 @@ async function unseal(buf){
 }
 const getFile=async f=>unseal(await (await fetchC(f)).arrayBuffer());
 async function logout(msg){
- await idbDo('k','readwrite',s=>s.delete('me'));PK=null;UID='';L=[];
+ await idbDo('k','readwrite',s=>s.delete('me'));PK=null;UID='';L=[];subj=null;document.body.classList.remove('in-page');tint();
  for(const u of Object.values(thumbs))URL.revokeObjectURL(u);thumbs={};
  $('list').innerHTML='';closeV();$('login').classList.remove('hide');$('le').textContent=msg||'';$('lp').value='';
 }
@@ -96,10 +100,11 @@ const dname=x=>T(x.name,x.nameEn||DAYS_EN[x.d]);
 const hrs=h=>{if(LANG!=='en')return h||'';const n=parseFloat(String(h||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));return isFinite(n)?n+(n===1?' hour':' hours'):(h||'')};
 function cls(it,live){
  const s=S[it.s]||{ar:it.s,en:it.s,c:'#555'};
- return `<div class="cls${live?' '+live:''}" style="--c:${s.c}"><i></i><div><b>${esc(sn(s))}</b>`+
-  (it.from?`<span dir="ltr" class="tm">${esc(t12(it.from))} – ${esc(t12(it.to))}</span>`:`<span class="tm">${esc(hrs(it.h))} · ${T('إلكتروني','Online')}</span>`)+
-  (it.t?`<small dir="auto">${esc(T(it.t,it.tEn||it.t))}</small>`:'')+(it.room?`<small>${esc(T(it.room,it.roomEn||it.room))}</small>`:'')+
-  (live==='now'?`<em>${T('هسه','Now')}</em>`:live==='done'?`<em class="dn">${T('خلصت','Done')}</em>`:'')+`</div></div>`;
+ return `<div class="cls${live?' '+live:''}" style="--c:${s.c}"><div class="tm">`+
+  (it.from?`<span>${esc(t12(it.from))}</span><span>${esc(t12(it.to))}</span>`:`<span>${esc(hrs(it.h))}</span>`)+
+  `</div><i></i><div><div class="nm"><b>${esc(sn(s))}</b>`+(live==='now'?`<em>${T('هسه','Now')}</em>`:live==='done'?`<em class="dn">${T('خلصت','Done')}</em>`:'')+`</div>`+
+  (it.from?'':`<small>${T('محاضرة إلكترونية','Online lecture')}</small>`)+
+  (it.room?`<small>${esc(T(it.room,it.roomEn||it.room))}</small>`:'')+(it.t?`<small><bdi>${esc(T(it.t,it.tEn||it.t))}</bdi></small>`:'')+`</div></div>`;
 }
 function todayHTML(){
  if(!SCH)return '';
@@ -110,28 +115,31 @@ function todayHTML(){
  else{let nx=null;for(let k=1;k<=7&&!nx;k++)nx=SCH.days.find(x=>x.d===(d+k)%7&&!x.online);
   const subs=nx?nx.items.map(it=>esc(S[it.s]?sn(S[it.s]):it.s)):[];
   body=`<p class="tnote">${T('ماكو دوام اليوم.','No classes today.')}${nx?T(` الدوام الجاي يوم ${esc(dname(nx))}: ${subs.join(' و')}.`,` Next classes on ${esc(dname(nx))}: ${subs.join(' and ')}.`):''}</p>`}
- return `<section class="today"><div class="th"><h2>${T('اليوم','Today')}${day?' · '+esc(dname(day)):''}</h2><button id="week">${T('الجدول الكامل ←','Full timetable →')}</button></div>${body}</section>`;
+ return `<section class="today"><div class="th"><h2>${day?T('اليوم '+esc(dname(day)),'Today, '+esc(dname(day))):T('اليوم','Today')}</h2><button id="week">${T('الجدول الكامل','Full timetable')}${ic('next','i flip')}</button></div>${body}</section>`;
 }
 function weekHTML(){
  const d=new Date().getDay(),off=SCH?[0,1,2,3,4,5,6].filter(k=>!SCH.days.some(x=>x.d===k)).map(k=>T(['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][k],DAYS_EN[k])):[];
- return `<section style="--c:#0a3a57"><div class="band wk"><button class="back" id="back" aria-label="${T('رجوع','Back')}">${T('→','←')}</button><h2>${T('جدول المحاضرات','Class timetable')}</h2><span>${esc(T(SCH?.title||'',SCH?.titleEn||SCH?.title||''))}</span></div>`+
-  (SCH?SCH.days.map(x=>`<div class="day${x.d===d?' is':''}"><h3>${esc(dname(x))}${x.d===d?` <em>${T('اليوم','Today')}</em>`:''}</h3>${x.note?`<p class="tnote">${esc(T(x.note,x.noteEn||x.note))}</p>`:''}${x.items.map(it=>cls(it)).join('')}</div>`).join('')+
+ return `<section style="--c:#0c5672">${band('week',T('جدول المحاضرات','Class timetable'),T(SCH?.title||'',SCH?.titleEn||SCH?.title||''))}`+
+  (SCH?SCH.days.map(x=>`<div class="day${x.d===d?' is':''}"><h3>${esc(dname(x))}${x.d===d?` <em>${T('اليوم','Today')}</em>`:''}</h3>${x.note?`<p class="tnote">${esc(T(x.note,x.noteEn||x.note))}</p>`:''}<div class="set">${x.items.map(it=>cls(it)).join('')}</div></div>`).join('')+
    (off.length?`<p class="note">${T(off.join(' و')+': ماكو دوام.','No classes on '+off.join(', ')+'.')}</p>`:''):`<p class="note">${T('الجدول ما وصل بعد.','The timetable has not arrived yet.')}</p>`)+'</section>';
 }
 /* ---------- list ---------- */
+const band=(k,title,line)=>`<div class="band">${logo(k,'mark')}<div class="bi"><button class="back" id="back" aria-label="${T('رجوع','Back')}">${ic('back','i flip')}</button><h2>${esc(title)}</h2><p>${esc(iso(line))}</p></div></div>`;
+const count=n=>LANG==='en'?n+(n===1?' lecture':' lectures'):n===1?'محاضرة وحدة':n===2?'محاضرتين':n<11?n+' محاضرات':n+' محاضرة';
+const pages=n=>LANG==='en'?n+(n===1?' page':' pages'):n===1?'صفحة وحدة':n===2?'صفحتين':n<11?n+' صفحات':n+' صفحة';
 function render(){
- const box=$('list');
+ const box=$('list'),inner=subj==='week'||!!S[subj];
+ document.body.classList.toggle('in-page',inner);tint(subj==='week'?'#0c5672':S[subj]?.c);
  if(subj==='week'){box.innerHTML=weekHTML();return}
  if(!subj||!S[subj]){ // home: today's classes, then subject folders
-  box.innerHTML=todayHTML()+`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="app sub" data-k="${k}" style="--c:${s.c}" aria-label="${esc(sn(s))}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true">${ICO[k]}</svg></i><b>${esc(sn(s))}</b></button>`).join('')}<button class="app gold" id="nbOpen" aria-label="${T('النوت بوك والحاسبة','Notebook and calculator')}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="7" width="36" height="50" rx="5"/><rect x="20" y="13" width="24" height="10" rx="2"/><path d="M22 32h3M31 32h3M40 32h3M22 40h3M31 40h3M40 40h3M22 48h3M31 48h3M40 48h3"/></svg></i><b>${T('النوت بوك','Notebook')}</b></button><button class="app" id="week2" style="--c:#e5484d" aria-label="${T('الجدول الكامل','Full timetable')}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="13" width="44" height="41" rx="7"/><path d="M10 25h44M22 8v10M42 8v10M20 34h5M30 34h5M40 34h4M20 44h5M30 44h5"/></svg></i><b>${T('الجدول','Timetable')}</b></button></div>`;return;
+  box.innerHTML=todayHTML()+`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="app sub" data-k="${k}" style="--c:${s.c}" aria-label="${esc(sn(s))}"><i class="ic">${logo(k)}</i><b>${esc(sn(s))}</b></button>`).join('')}<button class="app gold" id="nbOpen" aria-label="${T('النوت بوك والحاسبة','Notebook and calculator')}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="7" width="36" height="50" rx="5"/><rect x="20" y="13" width="24" height="10" rx="2"/><path d="M22 32h3M31 32h3M40 32h3M22 40h3M31 40h3M40 40h3M22 48h3M31 48h3M40 48h3"/></svg></i><b>${T('النوت بوك','Notebook')}</b></button><button class="app" id="week2" style="--c:#0c5672" aria-label="${T('الجدول الكامل','Full timetable')}"><i class="ic">${logo("week")}</i><b>${T('الجدول','Timetable')}</b></button></div>`;return;
  }
  const s=S[subj],items=L.filter(x=>x.subject===subj).sort((a,b)=>a.num-b.num);
- box.innerHTML=`<section style="--c:${s.c}"><div class="band"><button class="back" id="back" aria-label="${T('رجوع للمواد','Back to subjects')}">${T('→','←')}</button><h2>${esc(sn(s))}</h2><span dir="${T('ltr','rtl')}">${esc(T(s.en,s.ar))}</span></div>`+
+ box.innerHTML=`<section style="--c:${s.c}">${band(subj,sn(s),items.length?count(items.length):T(s.en,s.ar))}`+
   (items.length?`<div class="grid">${items.map(x=>`<button class="card" data-id="${esc(x.id)}">
    <div class="thumb" data-th="${esc(x.id)}">${thumbs[x.id]?`<img alt="" src="${thumbs[x.id]}">`:esc(x.num)}</div>
-   <div class="info"><span class="num">${esc(ordinal(x.num))}</span><h3 dir="auto">${esc(lt(x))}</h3>${x.titleEn?`<span class="en" dir="${T('ltr','rtl')}">${esc(T(x.titleEn,x.titleAr))}</span>`:''}
-   <div class="meta">${x.pages?`<i>${esc(x.pages)} ${T('صفحات','pages')}</i>`:''}</div></div></button>`).join('')}</div>`
-   :`<p class="empty">${T('ما تنزلت محاضرات لهذي المادة بعد.','No lectures for this subject yet.')}</p>`)+'</section>';
+   <div class="info"><span class="num">${esc(ordinal(x.num))}</span><h3><bdi>${esc(lt(x))}</bdi></h3>${x.titleEn?`<span class="en"><bdi>${esc(T(x.titleEn,x.titleAr))}</bdi></span>`:''}${x.pages?`<span class="pp">${esc(pages(+x.pages))}</span>`:''}</div>${ic('next','i flip')}</button>`).join('')}</div>`
+   :`<div class="empty">${logo(subj)}${T('ما تنزلت محاضرات لهذي المادة بعد.','No lectures for this subject yet.')}</div>`)+'</section>';
 }
 async function loadThumbs(){
  for(const x of L){if(thumbs[x.id]||!x.thumb)continue;
@@ -150,10 +158,11 @@ $('list').addEventListener('click',e=>{
 });
 
 /* ---------- viewer ---------- */
+const pageNo=()=>{$('vP').innerHTML=doc?T(`صفحة <bdi>${lastPage}</bdi> من <bdi>${doc.numPages}</bdi>`,`Page ${lastPage} of ${doc.numPages}`):''};
 let cur=null,doc=null,zoom=1,obs=null,lastPage=1,ann={},hist=[],tool={t:'pen',c:'#1d4ed8'},drawing=false;
 async function openL(id,page){
  cur=L.find(x=>x.id===id);if(!cur)return;
- const v=$('viewer');v.style.setProperty('--c',S[cur.subject]?.c);v.classList.remove('hide');document.body.style.overflow='hidden';
+ const v=$('viewer');v.style.setProperty('--c',S[cur.subject]?.c);tint(S[cur.subject]?.c);v.classList.remove('hide');document.body.style.overflow='hidden';
  $('vT').textContent=lt(cur);$('vP').textContent='';setDraw(false);
  $('pages').innerHTML=`<p class="load">${T('جاري فتح المحاضرة…','Opening the lecture…')}</p>`;
  try{
@@ -161,7 +170,7 @@ async function openL(id,page){
   const [buf,a]=await Promise.all([getFile(cur.file),idbDo('ann','readonly',s=>s.get(UID+':'+cur.id))]);
   ann=a||{};hist=[];
   doc=await pdfjsLib.getDocument({data:new Uint8Array(buf),disableFontFace:true,isEvalSupported:false}).promise;
-  lastPage=page||1;$('vP').textContent=lastPage+' / '+doc.numPages;store('mz-last',{id:cur.id,page:lastPage});
+  lastPage=page||1;pageNo();store('mz-last',{id:cur.id,page:lastPage});
   await layout();
   if(page>1)PG(page)?.scrollIntoView();
  }catch(e){$('pages').innerHTML=`<p class="load">${T('ما گدرت أفتح المحاضرة. إذا أول مرة تفتحها، تأكد من النت.','Could not open the lecture. If this is the first time you open it, check your internet.')}</p>`}
@@ -207,7 +216,7 @@ function closeV(){$('viewer').classList.add('hide');document.body.style.overflow
 $('vX').addEventListener('click',closeV);
 $('pages').addEventListener('scroll',()=>{if(!doc)return;const box=$('pages'),c=PG(1);if(!c)return;
  const i=Math.min(doc.numPages,Math.floor((box.scrollTop+box.clientHeight/3)/(c.offsetHeight+10))+1);
- if(i!==lastPage){lastPage=i;$('vP').textContent=i+' / '+doc.numPages;store('mz-last',{id:cur.id,page:i})}},{passive:true});
+ if(i!==lastPage){lastPage=i;pageNo();store('mz-last',{id:cur.id,page:i})}},{passive:true});
 const rezoom=async f=>{if(!doc)return;const keep=lastPage;zoom=Math.max(.6,Math.min(5,zoom*f));await layout();PG(keep)?.scrollIntoView()};
 $('vIn').addEventListener('click',()=>rezoom(1.25));$('vOut').addEventListener('click',()=>rezoom(.8));
 $('viewer').addEventListener('contextmenu',e=>e.preventDefault());
@@ -256,7 +265,7 @@ $('tX').addEventListener('click',()=>{pendingText=null;$('tbar').classList.add('
 $('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;
  if(h.add)ann[h.p]=(ann[h.p]||[]).filter(s=>s!==h.add);else ann[h.p]=[...(ann[h.p]||[]),...h.del];paint(h.p);save()});
 
-window.EOMNB={idbDo,esc,toast,T,get uid(){return UID},get lang(){return LANG}};
+window.EOMNB={ic,iso,tint,idbDo,esc,toast,T,get uid(){return UID},get lang(){return LANG}};
 /* ---------- start ---------- */
 async function start(){
  $('status').textContent=T('جاري فتح المحاضرات…','Opening your lectures…');$('login').classList.add('hide');
