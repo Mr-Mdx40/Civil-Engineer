@@ -16,10 +16,11 @@ const ICO={ // white line logos, one per subject (64x64)
  english:'<path d="M8 12H48a6 6 0 0 1 6 6V36a6 6 0 0 1-6 6H26L14 52V42H8a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6Z"/><text x="28" y="34" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor" stroke="none" font-family="Georgia,serif">Aa</text>',
  rights:'<path d="M32 8V54M20 56H44M12 16H52"/><path d="M12 16 4 34H20ZM52 16 44 34H60Z"/><path d="M4 34a8 5 0 0 0 16 0M44 34a8 5 0 0 0 16 0"/><circle cx="32" cy="10" r="3" fill="currentColor"/>'};
 const CAL='<rect x="10" y="13" width="44" height="41" rx="7"/><path d="M10 25h44M22 8v10M42 8v10M20 34h5M30 34h5M40 34h4M20 44h5M30 44h5"/>';
+const BELL='<path d="M16 42V29a16 16 0 0 1 32 0v13l6 6H10zM26 56h12"/>';
 const ORD=['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة','الثانية عشرة','الثالثة عشرة','الرابعة عشرة','الخامسة عشرة'];
 const $=id=>document.getElementById(id);
 const ic=(n,c='i')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`; // icons are the <symbol>s in index.html
-const logo=(k,c='')=>`<svg class="${c}" viewBox="0 0 64 64" aria-hidden="true">${k==='week'?CAL:ICO[k]}</svg>`;
+const logo=(k,c='')=>`<svg class="${c}" viewBox="0 0 64 64" aria-hidden="true">${k==='week'?CAL:k==='news'?BELL:ICO[k]}</svg>`;
 const tint=c=>{document.querySelector('meta[name=theme-color]').content=c||'#0a3a57'}; // phone status bar follows the screen
 /* ---------- language: Arabic (RTL) or English (LTR), remembered on this device ---------- */
 let LANG=(()=>{try{return localStorage.getItem('eom-lang')}catch(e){return null}})()==='en'?'en':'ar';
@@ -34,7 +35,7 @@ function applyLang(){
 }
 function setLang(l){
  LANG=l;try{localStorage.setItem('eom-lang',l)}catch(e){}
- applyLang();if(L.length)render();
+ applyLang();showCount();saveUpd();if(L.length)render();
  if(cur&&!$('viewer').classList.contains('hide')){$('vT').textContent=lt(cur);pageNo()}
  document.dispatchEvent(new Event('eom-lang'));
 }
@@ -134,9 +135,10 @@ const band=(k,title,line)=>`<div class="band">${logo(k,'mark')}<div class="bi"><
 const count=n=>LANG==='en'?n+(n===1?' lecture':' lectures'):n===1?'محاضرة وحدة':n===2?'محاضرتين':n<11?n+' محاضرات':n+' محاضرة';
 const pages=n=>LANG==='en'?n+(n===1?' page':' pages'):n===1?'صفحة وحدة':n===2?'صفحتين':n<11?n+' صفحات':n+' صفحة';
 function render(){
- const box=$('list'),inner=subj==='week'||!!S[subj];
- document.body.classList.toggle('in-page',inner);tint(subj==='week'?'#0c5672':S[subj]?.c);
+ const box=$('list'),inner=subj==='week'||subj==='news'||!!S[subj];
+ document.body.classList.toggle('in-page',inner);tint(subj==='week'||subj==='news'?'#0c5672':S[subj]?.c);
  if(subj==='week'){box.innerHTML=weekHTML();return}
+ if(subj==='news'){box.innerHTML=newsHTML();return}
  if(!subj||!S[subj]){ // home: today's classes, then subject folders
   box.innerHTML=todayHTML()+`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="app sub" data-k="${k}" style="--c:${s.c}" aria-label="${esc(sn(s))}"><i class="ic">${logo(k)}</i><b>${esc(sn(s))}</b></button>`).join('')}<button class="app gold" id="nbOpen" aria-label="${T('النوت بوك والحاسبة','Notebook and calculator')}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="7" width="36" height="50" rx="5"/><rect x="20" y="13" width="24" height="10" rx="2"/><path d="M22 32h3M31 32h3M40 32h3M22 40h3M31 40h3M40 40h3M22 48h3M31 48h3M40 48h3"/></svg></i><b>${T('النوت بوك','Notebook')}</b></button><button class="app" id="week2" style="--c:#0c5672" aria-label="${T('الجدول الكامل','Full timetable')}"><i class="ic">${logo("week")}</i><b>${T('الجدول','Timetable')}</b></button></div>`;return;
  }
@@ -161,6 +163,7 @@ $('list').addEventListener('click',e=>{
  if(e.target.closest('#back')){subj=null;render();scrollTo(0,0)}
  if(e.target.closest("#week,#week2")){subj='week';render();scrollTo(0,0)}
  if(e.target.closest('#nbOpen'))window.openNB?.();
+ if(e.target.closest('#askBadge'))allowBadge();
 });
 
 /* ---------- viewer ---------- */
@@ -272,6 +275,64 @@ $('undo').addEventListener('click',()=>{const h=hist.pop();if(!h)return;
  if(h.add)ann[h.p]=(ann[h.p]||[]).filter(s=>s!==h.add);else ann[h.p]=[...(ann[h.p]||[]),...h.del];paint(h.p);save()});
 
 window.EOMNB={ic,iso,tint,idbDo,esc,toast,T,get uid(){return UID},get lang(){return LANG}};
+/* ---------- updates: what's new, the number on the icon, and updating by itself ---------- */
+let UPD=[],seen=null,told=0,newFrom=0; // updates.json newest first; seen = last update this person has read
+const unseen=()=>seen===null?0:UPD.filter(x=>x.n>seen).length;
+const saveUpd=()=>seen!==null&&idbDo('k','readwrite',s=>s.put({seen,told,en:LANG==='en'},'upd')); // sw.js reads this
+function showCount(){
+ const n=unseen(),b=$('bellN');b.textContent=n;b.classList.toggle('hide',!n);
+ $('bell').setAttribute('aria-label',T('شنو الجديد','What’s new')+(n?T(`، ${n} ما شفتها`,`, ${n} unread`):''));
+ try{(n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.())?.catch(()=>{})}catch(e){}
+}
+async function loadUpd(){
+ try{const l=await (await tfetch('updates.json',15000)).json();if(Array.isArray(l))UPD=l.sort((a,b)=>b.n-a.n)}catch(e){return}
+ if(seen===null&&UPD.length){ // first time on this device: a new user starts at zero, someone already signed in sees the latest one
+  const st=await idbDo('k','readonly',s=>s.get('upd'));
+  seen=st?st.seen:UPD[0].n-(PK?1:0);told=st?.told||UPD[0].n;if(!st)await saveUpd();
+ }
+ showCount();
+}
+function openNews(){
+ newFrom=seen??0;subj='news';
+ if(UPD.length){seen=told=UPD[0].n;saveUpd();showCount()}
+ navigator.serviceWorker?.ready.then(r=>r.getNotifications?.()).then(ns=>ns?.forEach(n=>n.close())).catch(()=>{});
+ render();scrollTo(0,0);
+}
+$('bell').addEventListener('click',openNews);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function askHTML(){
+ const card=(h,p,b='')=>`<div class="ask"><h3>${h}</h3><p>${p}</p>${b}</div>`,title=T('الرقم على أيقونة التطبيق','The number on the app icon');
+ if(!standalone())return card(title,T('حتى يطلع الرقم، ضيف التطبيق على الشاشة الرئيسية وافتحه من هناك.','To see the number, add the app to your home screen and open it from there.'));
+ if(!('Notification' in window)||Notification.permission==='granted')return '';
+ if(Notification.permission==='denied')return card(title,T('الإشعارات مطفية لهذا التطبيق. شغّلها من إعدادات الجهاز حتى يطلع الرقم.','Notifications are off for this app. Turn them on in your device settings to see the number.'));
+ return card(title,T('اسمح بالإشعارات حتى يطلع عدد التحديثات الجديدة على الأيقونة.','Allow notifications to see how many new updates there are on the icon.'),`<button class="btn" id="askBadge">${T('تفعيل الرقم','Turn on the number')}</button>`);
+}
+function newsHTML(){
+ const day=d=>new Date(d+'T12:00:00').toLocaleDateString(T('ar-IQ-u-nu-latn','en-GB'),{day:'numeric',month:'long',year:'numeric'});
+ return `<section style="--c:#0c5672">${band('news',T('شنو الجديد','What’s new'),T('آخر تحديثات التطبيق','Latest app updates'))}<div class="news">${askHTML()}`+
+  (UPD.map(x=>`<article><div><span>${esc(day(x.date))}</span>${x.n>newFrom?`<em>${T('جديد','New')}</em>`:''}</div><p>${esc(T(x.ar,x.en))}</p></article>`).join('')||`<p class="note">${T('ما وصلت قائمة التحديثات. تأكد من النت.','The list of updates has not arrived. Check your internet.')}</p>`)+'</div></section>';
+}
+async function allowBadge(){
+ let p='denied';try{p=await Notification.requestPermission()}catch(e){}
+ if(p==='granted'){toast(T('تفعّل الرقم على الأيقونة.','The number on the icon is on.'));background()}
+ if(subj==='news')render();
+}
+async function background(){ // lets Android and some computers check for updates while the app is closed
+ try{const r=await navigator.serviceWorker.ready;if(r.periodicSync&&(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted')await r.periodicSync.register('eom-updates',{minInterval:6*3600e3})}catch(e){}
+}
+function autoUpdate(){
+ if(!('serviceWorker' in navigator))return;
+ const sw=navigator.serviceWorker;let had=!!sw.controller,reg=null,last=0,due=0;
+ // never reload over something being read, drawn or typed: wait until the person is back on a list page
+ const free=()=>!busy&&!$('lp').value&&!document.querySelector('[role=dialog]:not(.hide)')&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+ const go=()=>{if(free()){clearInterval(due);location.reload()}};
+ sw.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(!due){due=setInterval(go,1500);go()}});
+ const check=()=>{if(document.visibilityState!=='visible'||Date.now()-last<20000)return;last=Date.now();reg?.update().catch(()=>{});loadUpd()};
+ sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;return r.update()}).catch(()=>{});
+ document.addEventListener('visibilitychange',check);addEventListener('pageshow',check);addEventListener('focus',check);addEventListener('online',()=>{last=0;check()});
+ setInterval(check,5*60e3);
+ background();
+}
 /* ---------- start ---------- */
 async function start(){
  if(!$('status'))$('list').innerHTML='<p class="note" id="status"></p>';
@@ -286,13 +347,10 @@ async function start(){
 }
 (async()=>{
  applyLang();
- if('serviceWorker' in navigator){ // pick up new versions right away
-  const had=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!busy&&!$('lp').value&&!sessionStorage.getItem('eom-r')){sessionStorage.setItem('eom-r',1);location.reload()}});
- }
+ autoUpdate();
  idb=await idbOpen();
  const me=await idbDo('k','readonly',s=>s.get('me'));
  if(me?.PK){PK=me.PK;UID=me.UID;start()}else $('login').classList.remove('hide');
+ loadUpd();
 })();
 }
