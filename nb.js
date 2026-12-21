@@ -131,7 +131,8 @@ function tex2(e){try{return math.parse(e).toTex()}catch(x){return e}}
 
 /* ---------- notebook UI ---------- */
 const blank=()=>({pages:[{t:T('صفحة 1','Page 1'),cells:[]}]});
-async function loadData(){data=await H.idbDo('ann','readonly',s=>s.get(H.uid+':nb'))||blank();if(!data.pages?.length)data=blank()}
+let owner=null; // whose pages are in memory: reopening must not replace an edit that is still being saved
+async function loadData(){if(data&&owner===H.uid)return;page=0;owner=H.uid;data=await H.idbDo('ann','readonly',s=>s.get(H.uid+':nb'))||blank();if(!data.pages?.length)data=blank()}
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>H.idbDo('ann','readwrite',s=>s.put(data,H.uid+':nb')),300)}
 function cellHTML(c,i){
  if(c.note)return `<div class="nc note" data-i="${i}"><p dir="auto">${esc(c.q)}</p><button class="del" aria-label="${T('حذف','Delete')}">${ic('trash')}</button></div>`;
