@@ -22,7 +22,7 @@ let LANG=(()=>{try{return localStorage.getItem('eom-lang')}catch(e){return null}
 const T=(ar,en)=>LANG==='en'?en:ar;
 const DAYS_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function applyLang(){
- const h=document.documentElement;h.lang=LANG;h.dir=T('rtl','ltr');document.title=T('كونستراكشن انجنير','Construction Engineer');
+ const h=document.documentElement;h.lang=LANG;h.dir=T('rtl','ltr');document.title=T('سيفل انجنير','Civil Engineer');
  for(const el of document.querySelectorAll('[data-en]')){if(el.dataset.ar===undefined)el.dataset.ar=el.textContent;el.textContent=T(el.dataset.ar,el.dataset.en)}
  for(const el of document.querySelectorAll('[data-en-label]')){if(el.dataset.arLabel===undefined)el.dataset.arLabel=el.getAttribute('aria-label');el.setAttribute('aria-label',T(el.dataset.arLabel,el.dataset.enLabel))}
  for(const el of document.querySelectorAll('[data-en-ph]')){if(el.dataset.arPh===undefined)el.dataset.arPh=el.placeholder;el.placeholder=T(el.dataset.arPh,el.dataset.enPh)}

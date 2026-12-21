@@ -1,4 +1,4 @@
-/* Construction Engineer smart notebook + engineering scientific calculator.
+/* Civil Engineer smart notebook + engineering scientific calculator.
    Works offline: math.js (numbers, units), nerdamer (algebra & calculus), KaTeX (math display).
    Notebook pages are saved on this device only (IndexedDB), per user. */
 (function(){
