@@ -1,6 +1,6 @@
 // Civil Engineer service worker: app shell cached on install; lecture PDFs/thumbs cached when opened or by "save all".
 // SHELL is stamped by tools/release.mjs on every update; a new value is what makes every device update itself.
-const SHELL='eom-shell-20261221223925642', FILES='eom-files-v2';
+const SHELL='eom-shell-20261222000001168', FILES='eom-files-v2';
 const CORE=['./','index.html','updates.json','users.json','data.bin','sched.bin','lib/pdf.min.js','lib/pdf.worker.min.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png','favicon.ico','apple-touch-icon.png','app.js','scene.js','nb.js','calc.js','engine.js','hw.js','lib/hw-model.bin','lib/math.js','lib/nerdamer.js','lib/katex.min.js','lib/katex.min.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'no-cache'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>![SHELL,FILES].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
