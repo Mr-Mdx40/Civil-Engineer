@@ -140,7 +140,7 @@ function render(){
  if(subj==='week'){box.innerHTML=weekHTML();return}
  if(subj==='news'){box.innerHTML=newsHTML();return}
  if(!subj||!S[subj]){ // home: today's classes, then subject folders
-  box.innerHTML=todayHTML()+`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="app sub" data-k="${k}" style="--c:${s.c}" aria-label="${esc(sn(s))}"><i class="ic">${logo(k)}</i><b>${esc(sn(s))}</b></button>`).join('')}<button class="app gold" id="nbOpen" aria-label="${T('النوت بوك والحاسبة','Notebook and calculator')}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="7" width="36" height="50" rx="5"/><rect x="20" y="13" width="24" height="10" rx="2"/><path d="M22 32h3M31 32h3M40 32h3M22 40h3M31 40h3M40 40h3M22 48h3M31 48h3M40 48h3"/></svg></i><b>${T('النوت بوك','Notebook')}</b></button><button class="app" id="week2" style="--c:#0c5672" aria-label="${T('الجدول الكامل','Full timetable')}"><i class="ic">${logo("week")}</i><b>${T('الجدول','Timetable')}</b></button></div>`;return;
+  box.innerHTML=todayHTML()+`<div class="subs">${Object.entries(S).map(([k,s])=>`<button class="app sub" data-k="${k}" style="--c:${s.c}" aria-label="${esc(sn(s))}"><i class="ic">${logo(k)}</i><b>${esc(sn(s))}</b></button>`).join('')}<button class="app" id="calcOpen" style="--c:#0a3a57" aria-label="${T('الحاسبة','Calculator')}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="13" y="6" width="38" height="52" rx="6"/><rect x="20" y="13" width="24" height="10" rx="2"/><path d="M21 32h4M30 32h4M39 32h4M21 41h4M30 41h4M39 41h4M21 50h4M30 50h13"/></svg></i><b>${T('الحاسبة','Calculator')}</b></button><button class="app gold" id="nbOpen" aria-label="${T('النوت بوك','Notebook')}"><i class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M46 30V12a5 5 0 0 0-5-5H18a5 5 0 0 0-5 5v40a5 5 0 0 0 5 5h12M21 19h16M21 29h11M21 39h7"/><path d="M37 57l1.500-8L52 35.500a4.200 4.200 0 0 1 6 6L44.500 55.500z"/></svg></i><b>${T('النوت بوك','Notebook')}</b></button><button class="app" id="week2" style="--c:#0c5672" aria-label="${T('الجدول الكامل','Full timetable')}"><i class="ic">${logo("week")}</i><b>${T('الجدول','Timetable')}</b></button></div>`;return;
  }
  const s=S[subj],items=L.filter(x=>x.subject===subj).sort((a,b)=>a.num-b.num);
  box.innerHTML=`<section style="--c:${s.c}">${band(subj,sn(s),items.length?count(items.length):T(s.en,s.ar))}`+
@@ -162,7 +162,7 @@ $('list').addEventListener('click',e=>{
  const t=e.target.closest('.sub');if(t){subj=t.dataset.k;render();scrollTo(0,0);return}
  if(e.target.closest('#back')){subj=null;render();scrollTo(0,0)}
  if(e.target.closest("#week,#week2")){subj='week';render();scrollTo(0,0)}
- if(e.target.closest('#nbOpen'))window.openNB?.();
+ if(e.target.closest('#nbOpen'))window.openNB?.();if(e.target.closest('#calcOpen'))window.openCalc?.();
  if(e.target.closest('#askBadge'))allowBadge();
 });
 

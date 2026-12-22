@@ -173,7 +173,7 @@ main{max-width:720px;margin:0 auto;padding-bottom:calc(32px + var(--bot))}
 .nc .kind{font-size:14px;color:var(--mute)}
 .nc.note{display:flex;gap:8px;align-items:center;background:light-dark(#fff3cf,#3d3413);color:inherit;padding:8px 16px;padding-inline-end:8px;text-align:start;font-size:16px}
 .nc.note p{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start}
-.steps{margin:8px 0 0;padding:0;list-style:none}.steps li{margin:8px 0}.steps li span:not(.katex,.katex *){font-size:15px;color:var(--mute)}
+.steps{margin:8px 0 0;padding:0;list-style:none}.steps li{margin:8px 0}.steps li>span{font-size:15px;color:var(--mute)}
 .steps .katex-display{margin:4px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}
 .nc .err{color:light-dark(#b3261e,#ffb4ab);font-size:15px;margin-top:4px}
 .ca{display:flex;gap:4px;justify-content:flex-end;margin-inline-end:-8px}
@@ -188,26 +188,47 @@ main{max-width:720px;margin:0 auto;padding-bottom:calc(32px + var(--bot))}
 .fv span{font-weight:600;white-space:nowrap}
 .fv input{flex:1;width:100%;height:44px;border:0;background:transparent;font-size:18px;outline-offset:-2px;border-radius:8px}
 .fh{font-size:14px;color:var(--mute);margin:4px 0}
-.nbin{background:var(--card);padding:8px 10px calc(10px + var(--bot));box-shadow:0 -4px 20px #0a3a571f}
-.nbin>*{max-width:760px;margin-inline:auto}
-.modes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}
-.modes button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;height:40px;padding:0 9px;border-radius:12px;background:var(--soft);font-size:14px;font-weight:500}
-.modes .i{width:18px;height:18px}
-.modes button[aria-pressed=true]{background:var(--navy);color:#fff}
-.nbin .row{display:flex;gap:8px}
-.nbin textarea{flex:1;border-radius:14px;border:0;padding:12px 14px;font:16px/1.45 "IBM Plex Sans Arabic",sans-serif;resize:none;height:52px;background:var(--soft);color:var(--ink)}
-.nbin textarea::placeholder,.tbar input::placeholder{color:var(--mute);opacity:1}
-:root[dir=rtl] :is(.nbin textarea,.tbar input):placeholder-shown{direction:rtl}
-.nbin .btn{flex:none;height:auto;min-height:52px}
+.steps.top{margin-top:4px}.steps .ans{background:light-dark(#fff3cf,#3d3413);border-radius:14px;padding:8px 14px;margin:8px 0}.steps .ans>span{color:inherit;font-weight:600}
+.nc h4{font:600 15px/1.5 var(--head);margin:14px 0 0}
+.steps.num{counter-reset:s}.steps.num li{counter-increment:s;position:relative;padding-inline-start:38px;margin:12px 0}.steps.num li:before{content:counter(s);position:absolute;inset-inline-start:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:13.5px;font-weight:600}
+.nc .q .katex-display{margin:2px 0 6px;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.vbar button.tx{width:auto;padding:0 9px;font-size:13.5px;font-weight:600;letter-spacing:.02em}
+/* calculator: writing pad or keypad under the answers */
+.cpanel{background:var(--card);padding:8px 10px calc(10px + var(--bot));box-shadow:0 -4px 20px #0a3a571f}.cpanel>*{max-width:760px;margin-inline:auto}
+.cnew{display:none;width:100%;height:50px;border-radius:14px;background:var(--gold);color:var(--ongold);font-weight:600;align-items:center;justify-content:center;gap:8px}
+.folded .cnew{display:flex}.folded .cbody{display:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:8px}
+.seg button{display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border-radius:11px;font-size:15px;font-weight:500}.seg .i{width:18px;height:18px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0a3a5733;font-weight:600}
+.cread{min-height:58px;display:flex;align-items:center;justify-content:center;overflow:auto hidden;padding:2px 6px}.cread>div{margin:auto}.cread .katex{font-size:1.4em}.cread .katex-display{margin:0;padding:4px 0}
+.cread .mut{color:var(--mute);font-size:15px}.cread .err{color:light-dark(#b3261e,#ffb4ab);font-size:15px;text-align:center}.cread [data-hw]{cursor:pointer}.cread .on{color:light-dark(#0b617a,#8fd3e6)}
+.cpop{display:flex;gap:5px;overflow-x:auto;padding:4px 0 8px;direction:ltr;scrollbar-width:none}
+.cpop button{flex:none;min-width:46px;height:46px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:18px}.cpop button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}
+.cpad{position:relative;height:clamp(190px,33dvh,420px);border-radius:16px;overflow:hidden;background:light-dark(#f7fbfc,#0b2836);box-shadow:inset 0 0 0 1.5px var(--line);background-image:linear-gradient(light-dark(#dfeaee,#143a4a) 1px,transparent 1px),linear-gradient(90deg,light-dark(#dfeaee,#143a4a) 1px,transparent 1px);background-size:26px 26px}
+#cPad{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;color:light-dark(#0c2a3a,#f3f9fb);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cHint{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--mute);opacity:.75;font-size:18px;pointer-events:none}
+.ctools{position:absolute;top:6px;inset-inline-end:6px;display:flex;flex-direction:column;gap:5px}.ctools button{width:44px;height:44px;border-radius:13px;background:var(--card);display:grid;place-items:center;box-shadow:0 1px 5px #0a3a572e}.ctools button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}
+.ckey{display:none}.typing .ckey{display:block}.typing .cpen{display:none}
+.ckey textarea{display:block;width:100%;border-radius:14px;border:0;padding:12px 14px;font:18px/1.45 "IBM Plex Sans Arabic",sans-serif;resize:none;height:54px;background:var(--soft);color:var(--ink)}
+.ckey textarea::placeholder,.tbar input::placeholder{color:var(--mute);opacity:1}
+:root[dir=rtl] :is(.ckey textarea,.tbar input,.nbtext):placeholder-shown{direction:rtl}
+.cgo{display:flex;gap:8px;margin-top:8px}.cgo .btn{flex:none;padding:0 28px;font-size:17px}
+.cops{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.cops button{flex:1 0 auto;height:50px;padding:0 10px;border-radius:14px;background:var(--soft);font-size:14.5px;font-weight:500}
 .keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px;direction:ltr}
-.keys button{height:42px;border-radius:11px;background:var(--soft);font-size:16px;font-weight:500}
+.keys button{height:40px;border-radius:11px;background:var(--soft);font-size:15.5px;font-weight:500;display:grid;place-items:center}
 .keys button.n{background:light-dark(#d5e3e9,#25596c);font-size:18px;font-weight:600}
 .keys button.op{color:light-dark(#0b617a,#8fd3e6);font-weight:600;font-size:18px}
-.keys button.w{grid-column:span 3;display:grid;place-items:center}
-.keys button:active{background:var(--gold);color:var(--ongold)}
-.penin #nbIn{height:150px;font-size:30px;line-height:1.35}
-.nbprev{color:light-dark(#0b617a,#8fd3e6);font-size:18px;font-weight:600;padding:6px 4px 0}.nbprev:empty{display:none}.nbprev .mut{color:var(--mute);font-weight:400;font-size:14px}
-.inkmode .nbin{display:none}
+.keys button:active,.cops button:active{background:var(--gold);color:var(--ongold)}
+@media(orientation:landscape) and (min-width:900px){.calc{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(420px,46vw)}.calc.hide{display:none}.calc .vbar{grid-column:1/-1}.calc .cpanel{display:flex;flex-direction:column}.calc .cbody,.calc .cpen{flex:1;display:flex;flex-direction:column;width:100%}.calc.typing .cpen,.calc.folded .cnew{display:none}.calc.folded .cbody{display:flex}.calc .cpad{flex:1;height:auto}}
+/* notebook */
+.nbnew{position:absolute;z-index:3;top:calc(max(6px,var(--top)) + 54px);inset-inline-end:8px;width:min(330px,calc(100% - 16px));background:var(--card);border-radius:18px;padding:6px;box-shadow:0 12px 36px #0005}
+.nbnew button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:13px;text-align:start}.nbnew button:active{background:var(--soft)}
+.nbnew b,.nbnew small{display:block}.nbnew small{color:var(--mute);font-size:13.5px;line-height:1.5}
+.nbt{display:flex;align-items:center;gap:6px;margin-bottom:10px}.nbt input{flex:1;height:48px;border:0;background:none;font:600 21px var(--head);color:var(--ink);padding:0 6px;border-radius:12px}
+.nbt button{flex:none;min-width:44px;height:44px;padding:0 10px;border-radius:12px;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.nbtext{display:block;width:100%;border:0;border-radius:18px;padding:10px 18px 24px;resize:none;overflow:hidden;color:var(--ink);font:20px/46px "IBM Plex Sans Arabic",sans-serif;background:var(--card) linear-gradient(transparent 45px,var(--line) 45px) 0 10px/100% 46px local;box-shadow:var(--lift)}
+.nbtext::placeholder{color:var(--mute);opacity:1}
+.nbtip{color:var(--mute);font-size:14px;margin:12px auto;padding:0 6px}
 .itools{position:sticky;top:-6px;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;background:var(--card);border-radius:20px;margin-bottom:12px;padding:6px;box-shadow:var(--lift)}
 .itools button.lb{width:auto;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:15px;font-weight:500}
 .isheet{display:block;width:100%;background:#fff;border-radius:10px;margin-bottom:12px;touch-action:none;box-shadow:var(--lift);
@@ -264,5 +285,6 @@ main{max-width:720px;margin:0 auto;padding-bottom:calc(32px + var(--bot))}
 <script src="app.js"></script>
 <script src="scene.js"></script>
 <script src="nb.js"></script>
+<script src="calc.js"></script>
 </body>
 </html>
